@@ -1,0 +1,5 @@
+name,email,company,source,company_size,seniority,engagement_count,has_phone,budget_signal
+Ada Lovelace,ada@example.com,Analytical,referral,900,2,8,1,0.9
+Grace Hopper,grace@example.com,Navy,paid,1200,3,4,1,0.7
+Ada Duplicate,  ADA@EXAMPLE.COM ,Analytical,referral,900,2,1,0,0.2
+Broken Row,not-an-email,Acme,cold,50,0,0,0,0.1
