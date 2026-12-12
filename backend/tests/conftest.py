@@ -87,3 +87,16 @@ def wait_task():
             time.sleep(0.2)
         raise AssertionError(f"task {task_id} did not finish: {body.get('status')}")
     return _wait
+
+
+@pytest.fixture()
+def draft_campaign(client, seeded, wait_task):
+    task_id = client.post("/api/tasks", headers=seeded["auth"], json={
+        "brand_id": seeded["brand_id"],
+        "objective": "Increase qualified demo bookings",
+        "business_url": "https://stripe.com",
+    }).json()["id"]
+    task = wait_task(client, seeded["auth"], task_id)
+    body = client.get(f"/api/campaigns/{task['output']['campaign_id']}",
+                      headers=seeded["auth"]).json()
+    return body["campaign"]

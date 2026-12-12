@@ -1,4 +1,7 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -11,8 +14,18 @@ from app.models import (
     User,
     Workspace,
 )
+from app.services.audit import write_audit
+from app.services.metrics import seed_metrics
 
 router = APIRouter(prefix="/api/campaigns", tags=["campaigns"])
+
+
+class ApprovalRequest(BaseModel):
+    comment: str = ""
+
+
+class RejectRequest(BaseModel):
+    comment: str
 
 
 def _campaign_dict(campaign: Campaign) -> dict:
@@ -31,6 +44,18 @@ def _campaign_dict(campaign: Campaign) -> dict:
         "approved_at": campaign.approved_at,
         "approved_by": campaign.approved_by,
     }
+
+
+def _scoped_campaign(db: Session, campaign_id: str, org_id: str) -> Campaign:
+    campaign = (
+        db.query(Campaign)
+        .join(Workspace, Campaign.workspace_id == Workspace.id)
+        .filter(Campaign.id == campaign_id, Workspace.org_id == org_id)
+        .first()
+    )
+    if campaign is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
 
 
 @router.get("")
@@ -56,17 +81,8 @@ def get_campaign(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    campaign = (
-        db.query(Campaign)
-        .join(Workspace, Campaign.workspace_id == Workspace.id)
-        .filter(Campaign.id == campaign_id, Workspace.org_id == user.org_id)
-        .first()
-    )
-    if campaign is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-    research = (
-        db.get(ResearchReport, campaign.research_id) if campaign.research_id else None
-    )
+    campaign = _scoped_campaign(db, campaign_id, user.org_id)
+    research = db.get(ResearchReport, campaign.research_id) if campaign.research_id else None
     creatives = (
         db.query(Creative)
         .filter_by(campaign_id=campaign.id)
@@ -117,3 +133,76 @@ def get_campaign(
             for approval in approvals
         ],
     }
+
+
+@router.post("/{campaign_id}/approve")
+def approve_campaign(
+    campaign_id: str,
+    payload: ApprovalRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    campaign = _scoped_campaign(db, campaign_id, user.org_id)
+    if campaign.status != "draft":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Campaign is not awaiting approval"
+        )
+    campaign.status = "approved"
+    campaign.approved_at = datetime.now(timezone.utc)
+    campaign.approved_by = user.id
+    db.add(
+        Approval(
+            campaign_id=campaign.id,
+            decision="approved",
+            comment=payload.comment,
+            user_id=user.id,
+        )
+    )
+    write_audit(
+        db,
+        user.org_id,
+        user.id,
+        "campaign.approved",
+        "campaign",
+        campaign.id,
+        {"comment": payload.comment, "simulated_metrics": True},
+    )
+    seed_metrics(db, campaign.id, days=7)
+    db.commit()
+    db.refresh(campaign)
+    return _campaign_dict(campaign)
+
+
+@router.post("/{campaign_id}/reject")
+def reject_campaign(
+    campaign_id: str,
+    payload: RejectRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    campaign = _scoped_campaign(db, campaign_id, user.org_id)
+    if campaign.status != "draft":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Campaign is not awaiting approval"
+        )
+    campaign.status = "rejected"
+    db.add(
+        Approval(
+            campaign_id=campaign.id,
+            decision="rejected",
+            comment=payload.comment,
+            user_id=user.id,
+        )
+    )
+    write_audit(
+        db,
+        user.org_id,
+        user.id,
+        "campaign.rejected",
+        "campaign",
+        campaign.id,
+        {"comment": payload.comment},
+    )
+    db.commit()
+    db.refresh(campaign)
+    return _campaign_dict(campaign)
