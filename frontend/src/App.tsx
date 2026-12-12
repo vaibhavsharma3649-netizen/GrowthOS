@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "./auth";
 import Layout from "./components/Layout";
+import Campaign from "./pages/Campaign";
+import CommandCenter from "./pages/CommandCenter";
 import Login from "./pages/Login";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -18,20 +20,6 @@ function Protected({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function HomePlaceholder() {
-  return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Command Center</p>
-          <h1>Growth workspace</h1>
-          <p className="muted">The command center is coming online next.</p>
-        </div>
-      </header>
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <Routes>
@@ -43,7 +31,8 @@ export default function App() {
           </Protected>
         }
       >
-        <Route path="/" element={<HomePlaceholder />} />
+        <Route path="/" element={<CommandCenter />} />
+        <Route path="/campaigns/:id" element={<Campaign />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
