@@ -30,3 +30,46 @@ def db():
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture()
+def seeded(client):
+    from app.seed import seed_demo
+    from app.models import Brand, Campaign, Lead, Metric
+
+    seed_demo(reset=True)
+    token = client.post("/api/auth/login", json={
+        "email": "demo@svc.local", "password": "demo1234",
+    }).json()["access_token"]
+    session = SessionLocal()
+    brand = session.query(Brand).filter_by(name="Stripe").one()
+    campaign = session.query(Campaign).filter_by(brand_id=brand.id, status="approved").one()
+    metrics = session.query(Metric).filter_by(campaign_id=campaign.id).all()
+    leads = session.query(Lead).filter_by(brand_id=brand.id).all()
+    result = {
+        "auth": {"Authorization": f"Bearer {token}"},
+        "brand_id": brand.id,
+        "workspace_id": brand.workspace_id,
+        "campaign_id": campaign.id,
+        "metrics": {
+            "impressions": sum(m.impressions for m in metrics),
+            "clicks": sum(m.clicks for m in metrics),
+        },
+        "leads": [{"id": lead.id, "score": lead.score} for lead in leads],
+    }
+    session.close()
+    return result
+
+
+@pytest.fixture()
+def auth(seeded):
+    return seeded["auth"]
+
+
+@pytest.fixture()
+def other_auth(client, seeded):
+    r = client.post("/api/orgs", json={
+        "name": "Other Agency", "email": "other@svc.local",
+        "password": "secret123", "workspace_name": "Other Lab",
+    })
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
