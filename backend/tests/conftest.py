@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 from pathlib import Path
 
 os.environ["DATABASE_URL"] = "sqlite:///./test_svc.db"
@@ -73,3 +74,16 @@ def other_auth(client, seeded):
         "password": "secret123", "workspace_name": "Other Lab",
     })
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture()
+def wait_task():
+    def _wait(client, headers, task_id, attempts=30):
+        body = {}
+        for _ in range(attempts):
+            body = client.get(f"/api/tasks/{task_id}", headers=headers).json()
+            if body["status"] in {"completed", "failed", "cancelled"}:
+                return body
+            time.sleep(0.2)
+        raise AssertionError(f"task {task_id} did not finish: {body.get('status')}")
+    return _wait
