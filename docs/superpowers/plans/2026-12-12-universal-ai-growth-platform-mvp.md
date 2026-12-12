@@ -1080,8 +1080,11 @@ def test_builtin_agent_cannot_be_deleted(client, auth, seeded):
     assert client.delete(f"/api/agents/{cfo['id']}", headers=auth).status_code == 403
 
 def test_foreign_agent_returns_404(client, auth, seeded, other_auth):
-    agent = client.get("/api/agents", headers=other_auth).json()[0]
-    assert client.post(f"/api/agents/{agent['id']}/chat", headers=auth,
+    other_agent = client.post("/api/agents", headers=other_auth, json={
+        "name": "Other Org Agent", "description": "Scoped away",
+        "system_prompt": "You belong to another org.", "tools": [],
+    }).json()
+    assert client.post(f"/api/agents/{other_agent['id']}/chat", headers=auth,
                        json={"message": "hi"}).status_code == 404
 ```
 
