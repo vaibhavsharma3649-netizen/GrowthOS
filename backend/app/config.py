@@ -1,11 +1,11 @@
-from functools import lru_cache
+﻿from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./svc.db"
-    jwt_secret: str = "dev-secret-change-me"
+    jwt_secret: str = "dev-secret-change-me-please-use-32-bytes"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24
     llm_provider: str = "demo"
