@@ -1,0 +1,13 @@
+.worktrees/
+.superpowers/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+.env
+media/
+test_media/
+node_modules/
+dist/
+frontend/.vite/
