@@ -4,8 +4,13 @@ from datetime import datetime, timezone
 from sqlalchemy import func
 
 from app.db import SessionLocal
-from app.models import Brand, ResearchReport, Task, TaskEvent
+from app.models import Brand, Campaign, Creative, ResearchReport, Task, TaskEvent, Workspace
+from app.services.creative import run_copy
+from app.services.images import generate_image
 from app.services.research import run_research
+from app.services.strategy import run_strategy
+
+LABELS = ["A", "B", "C"]
 
 
 def record_event(db, task, type_: str, message: str, payload: dict | None = None) -> TaskEvent:
@@ -22,15 +27,71 @@ def record_event(db, task, type_: str, message: str, payload: dict | None = None
     return event
 
 
+def build_campaign(db, brand, task, research, strategy, copies, images) -> Campaign:
+    workspace = db.get(Workspace, brand.workspace_id)
+    campaign = Campaign(
+        org_id=workspace.org_id,
+        workspace_id=brand.workspace_id,
+        brand_id=brand.id,
+        research_id=research.id,
+        name=f"{brand.name}: {task.objective[:70]}",
+        objective=task.objective,
+        status="draft",
+        strategy_json=strategy.model_dump(),
+        sources_json=(research.output_json or {}).get("sources", []),
+        simulated=bool(research.simulated or strategy.simulated or copies.simulated),
+    )
+    db.add(campaign)
+    db.flush()
+
+    for index, variant in enumerate(copies.variants[:3]):
+        db.add(
+            Creative(
+                campaign_id=campaign.id,
+                kind="copy",
+                variant_label=LABELS[index],
+                headline=variant.headline,
+                body=variant.body,
+                cta=variant.cta,
+                provider="demo",
+                is_simulated=True,
+            )
+        )
+    for index, (variant, image) in enumerate(zip(copies.variants[:3], images)):
+        db.add(
+            Creative(
+                campaign_id=campaign.id,
+                kind="image",
+                variant_label=LABELS[index],
+                headline=variant.headline,
+                body=variant.body,
+                cta=variant.cta,
+                image_url=image.url,
+                prompt=f"{variant.headline}. Clean B2B advertising visual, no embedded text.",
+                provider=image.provider,
+                is_simulated=image.is_simulated,
+            )
+        )
+    db.flush()
+    return campaign
+
+
+async def _generate_images(prompts: list[str], brand, media_key: str):
+    return await asyncio.gather(
+        *[
+            generate_image(prompt, brand, media_key, index)
+            for index, prompt in enumerate(prompts)
+        ]
+    )
+
+
 class WorkflowRunner:
     def run(self, task_id: str) -> None:
         db = SessionLocal()
         task = None
         try:
             task = db.get(Task, task_id)
-            if task is None:
-                return
-            if task.status == "cancelled":
+            if task is None or task.status == "cancelled":
                 return
             task.status = "running"
             task.started_at = datetime.now(timezone.utc)
@@ -47,24 +108,74 @@ class WorkflowRunner:
                 db.commit()
                 return
 
-            record_event(
-                db, task, "tool", f"Researching {business_url}", {"url": business_url}
-            )
+            record_event(db, task, "tool", f"Researching {business_url}", {"url": business_url})
             db.commit()
-            report = asyncio.run(
+            research = asyncio.run(
                 run_research(db, brand, task.objective, business_url, task=task)
             )
-            task.output_json = {
-                "research_id": report.id,
-                "simulated": report.simulated,
-            }
             record_event(
                 db,
                 task,
                 "artifact",
                 "Research report ready",
-                {"research_id": report.id, "simulated": report.simulated},
+                {"research_id": research.id, "simulated": research.simulated},
             )
+            db.commit()
+
+            record_event(db, task, "tool", "Building strategy")
+            db.commit()
+            strategy = asyncio.run(run_strategy(db, brand, research, task.objective))
+            record_event(
+                db,
+                task,
+                "artifact",
+                "Strategy ready",
+                {"concepts": [concept.name for concept in strategy.concepts]},
+            )
+            db.commit()
+
+            record_event(db, task, "tool", "Writing copy")
+            db.commit()
+            copies = asyncio.run(run_copy(db, brand, strategy, task.objective))
+            record_event(
+                db,
+                task,
+                "artifact",
+                "Copy ready",
+                {"variants": len(copies.variants)},
+            )
+            db.commit()
+
+            record_event(db, task, "tool", "Generating images")
+            db.commit()
+            prompts = [
+                f"{variant.headline}. {brand.name}. Clean B2B advertising visual, no embedded text."
+                for variant in copies.variants[:3]
+            ]
+            images = asyncio.run(_generate_images(prompts, brand, task.id))
+            for index, image in enumerate(images):
+                record_event(
+                    db,
+                    task,
+                    "artifact",
+                    f"Image {LABELS[index]} ready",
+                    {"provider": image.provider, "url": image.url, "simulated": image.is_simulated},
+                )
+            db.commit()
+
+            campaign = build_campaign(db, brand, task, research, strategy, copies, images)
+            record_event(
+                db,
+                task,
+                "artifact",
+                "Campaign draft ready",
+                {"campaign_id": campaign.id, "simulated": campaign.simulated},
+            )
+            task.output_json = {
+                "research_id": research.id,
+                "campaign_id": campaign.id,
+                "simulated": campaign.simulated,
+            }
             task.status = "completed"
             task.finished_at = datetime.now(timezone.utc)
             record_event(db, task, "status", "Task completed")

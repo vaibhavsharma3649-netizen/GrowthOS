@@ -1,7 +1,21 @@
+from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
+
+import httpx
 
 from app.config import get_settings
+
+settings = get_settings()
+
+
+@dataclass
+class ImageResult:
+    path: str
+    url: str
+    provider: str
+    is_simulated: bool
 
 
 def make_svg(path: Path, brand_name: str, headline: str, body: str, cta: str) -> Path:
@@ -65,3 +79,45 @@ def media_root() -> Path:
     root = Path(get_settings().media_dir)
     root.mkdir(parents=True, exist_ok=True)
     return root
+
+
+async def generate_image(prompt: str, brand, campaign_id: str, index: int) -> ImageResult:
+    target_dir = media_root() / campaign_id
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    if settings.image_provider != "svg":
+        try:
+            encoded = quote(prompt, safe="")
+            image_url = (
+                f"https://image.pollinations.ai/prompt/{encoded}"
+                f"?width=1024&height=1024&nologo=true&seed={index}"
+            )
+            async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+                response = await client.get(image_url)
+            response.raise_for_status()
+            if response.content:
+                jpg_path = target_dir / f"image-{index}.jpg"
+                jpg_path.write_bytes(response.content)
+                return ImageResult(
+                    path=str(jpg_path),
+                    url=f"/media/{campaign_id}/image-{index}.jpg",
+                    provider="pollinations",
+                    is_simulated=False,
+                )
+        except Exception:
+            pass
+
+    svg_path = target_dir / f"image-{index}.svg"
+    make_svg(
+        svg_path,
+        getattr(brand, "name", "Brand"),
+        prompt[:90],
+        "Simulated creative generated locally; no image model was used.",
+        "Learn more",
+    )
+    return ImageResult(
+        path=str(svg_path),
+        url=f"/media/{campaign_id}/image-{index}.svg",
+        provider="svg",
+        is_simulated=True,
+    )

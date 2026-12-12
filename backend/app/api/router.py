@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
-from app.api import auth, brands, orgs, tasks
+from app.api import auth, brands, campaigns, orgs, tasks
 
 router = APIRouter()
 router.include_router(auth.router)
 router.include_router(orgs.router)
 router.include_router(brands.router)
 router.include_router(tasks.router)
+router.include_router(campaigns.router)
