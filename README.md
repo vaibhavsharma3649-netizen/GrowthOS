@@ -4,33 +4,75 @@
 
 # SVC Growth OS
 
-**Autonomous Human + AI Growth Operating System**
+### Autonomous Multi-Agent Growth Operating System — From Live URL Research to FLUX Ad Visuals in One Workspace
 
-*Research any business URL, discover high-intent leads from open data, generate multi-channel campaigns & AI ad visuals, and collaborate with specialist agents — all in one unified workspace.*
-
-[![React 18](https://img.shields.io/badge/Frontend-React%2018%20%2B%20TypeScript-0D6E4E?style=flat-square&logo=react&logoColor=white)](frontend/)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLAlchemy-0D6E4E?style=flat-square&logo=fastapi&logoColor=white)](backend/)
-[![NVIDIA Build](https://img.shields.io/badge/AI-NVIDIA%20Build%20NIM%20%2B%20FLUX-10B981?style=flat-square&logo=nvidia&logoColor=white)](https://build.nvidia.com)
-[![ML Scoring](https://img.shields.io/badge/ML-scikit--learn%20Lead%20Scorer-09090B?style=flat-square)](backend/app/services/scoring.py)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI_0.115-0D6E4E?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/Frontend-React_18_+_TypeScript-0D6E4E?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![NVIDIA Build](https://img.shields.io/badge/LLM-NVIDIA_Build_API-161B18?style=for-the-badge&logo=nvidia&logoColor=76B900)](https://build.nvidia.com/)
+[![FLUX Image Gen](https://img.shields.io/badge/Visuals-FLUX_Image_Gen-161B18?style=for-the-badge)](https://build.nvidia.com/)
+[![Tests](https://img.shields.io/badge/Tests-Pytest_+_Vite_Build-00B77C?style=for-the-badge)](backend/tests/)
+[![Author](https://img.shields.io/badge/Built_by-Vaibhav_Sharma-09110E?style=for-the-badge&logo=github)](https://github.com/vaibhavsharma3649-netizen)
 
 <br />
 
-<img src="frontend/public/mascots/poses.gif" alt="SVC Growth OS Orchestrator Mascot" width="180" />
+<img src="frontend/public/mascots/poses.gif" alt="SVC Growth OS Orchestrator Mascot" width="128" />
+
+*Enter a business URL and an objective. SVC Growth OS researches the company, discovers high-intent leads, drafts positioning strategy, writes structured ad copy, generates studio-grade FLUX visuals, and routes specialist tasks in real time.*
+
+[Product Tour](#-visual-product-tour) • [Architecture](#-system-architecture) • [Agent Roster](#-specialist-agent-team) • [Security & Engineering](#-security--engineering-rigor) • [Quickstart](#-quickstart)
 
 </div>
 
 ---
 
-## Overview
+## Why SVC Growth OS?
 
-**SVC Growth OS** replaces fragmented marketing tools (research scrapers, copywriters, ad generators, lead spreadsheets, and analytics dashboards) with a single, end-to-end AI growth platform.
+Modern growth teams stitch together five disconnected tools—scrapers, enrichment databases, chat LLMs, ad-copy docs, and image generators—losing context at every handoff. **SVC Growth OS** unifies the entire revenue and campaign lifecycle into a single, human-in-the-loop multi-agent operating system:
 
-Given a single business URL and objective, the platform:
-1. **Researches** the live website and market landscape (with cited Tavily & web-fetch sources).
-2. **Strategizes** target audiences, messaging pillars, channel mix, and experiments.
-3. **Generates Creatives** — 3 ad copy variants, a 30-second video script, and 3 ad visuals.
-4. **Discovers & Scores Leads** — runs open-data local prospecting (`Lead Engine`), captures inbound leads via shareable public forms (`/f/:brandId`), and scores every lead `0–100` using a trained `scikit-learn` logistic regression model with transparent feature explanations.
-5. **Collaborates via Specialist Agents** — lets operators chat directly with `Ad & Image Generator`, `Competitor Analyst`, `Creative Director`, `Growth CFO`, or `@mention` any custom agent.
+- **One-Click 6-Stage Campaign Pipeline:** Input a brand URL and objective to stream **Research → Strategy → Copy → Video → Visuals → Human Review** over Server-Sent Events (SSE).
+- **Real AI + Zero-Friction Resilience:** Connects directly to **NVIDIA Build** (OpenAI-compatible LLMs such as `mistralai/mistral-large-4-1t-a52b`) and **NVIDIA FLUX** image endpoints, while supporting labelled deterministic fallbacks if no API key is configured.
+- **Direct `@Mention` Specialist Routing:** Summon any specialist (`@Ad & Image Generator`, `@Growth CFO`, `@Creative Director`, `@Competitor Analyst`, `@Lead Generation Agent`) directly in chat or the Command Center with structured, formatted outputs.
+- **Built-In B2B Lead Engine & Public Capture:** Discover companies from open data, score ICP fit, manage funnel stages (`New` → `Qualified` → `Contacted` → `Converted`), and embed public lead forms.
+
+---
+
+## Visual Product Tour
+
+> Every screenshot below was captured live from the running application (`http://localhost:5173/`).
+
+### 1. Editorial Landing Experience
+A dark-to-light editorial entry page introducing the **human + AI** growth workflow, transitioning smoothly into interactive product cards.
+
+| Hero Section | Interactive Editorial Panel |
+| :---: | :---: |
+| ![Landing Hero](docs/screenshots/01-landing-hero.png) | ![Landing Editorial](docs/screenshots/02-landing-editorial.png) |
+
+---
+
+### 2. Command Center & Live Multi-Agent Workspace
+Launch full 6-stage growth workflows from a single URL or route `@mention` prompts directly to specialist agents with live NVIDIA Build LLM reasoning and **FLUX** image generation.
+
+| Command Center | Agent Workspace (Live FLUX Ad Visual) |
+| :---: | :---: |
+| ![Command Center](docs/screenshots/03-command-center.png) | ![Agent Workspace Image Generation](docs/screenshots/04-agent-workspace-image-gen.png) |
+
+---
+
+### 3. Lead Engine, Analytics Dashboard & Encrypted Integrations
+Discover leads from open data, track CPL / ROI / conversion metrics across campaigns, and manage per-organization encrypted credentials.
+
+| Lead Engine | Analytics Dashboard |
+| :---: | :---: |
+| ![Lead Engine](docs/screenshots/05-lead-engine.png) | ![Dashboard](docs/screenshots/06-dashboard.png) |
+
+<details>
+<summary><strong>View Encrypted Integrations Vault Screenshot</strong></summary>
+
+<br />
+
+![Integrations Vault](docs/screenshots/07-integrations.png)
+
+</details>
 
 ---
 
@@ -38,60 +80,47 @@ Given a single business URL and objective, the platform:
 
 ```mermaid
 flowchart LR
-    UI["React 18 + TypeScript SPA<br/>(Landing, Command Center, Agent Workspace, CRM)"]
-    API["FastAPI REST API<br/>(JWT + jti Revocation, Pydantic Validation)"]
-    ORCH["6-Stage Campaign Orchestrator<br/>(Research → Strategy → Copy → Video → Visuals → Review)"]
-    LLM["NVIDIA Build / OpenAI-Compatible LLM<br/>(Per-Task Model Routing)"]
-    IMG["NVIDIA NIM Image Gen (FLUX) / Pollinations<br/>(Inline Ad Visuals → /media)"]
-    ML["scikit-learn LeadScorer<br/>(StandardScaler + LogisticRegression)"]
-    DB[("SQLite / SQLAlchemy<br/>+ Fernet-Encrypted Credentials")]
+    U["Operator / Browser<br/>React 18 + TypeScript + Tailwind"] -->|HTTPS / REST + SSE| API["FastAPI Backend<br/>Auth · Validation · SSRF Guard"]
+    API --> ORCH["Orchestrator &<br/>6-Stage Pipeline"]
+    API --> ROUTER["@Mention<br/>Specialist Router"]
 
-    UI <--> API
-    API --> ORCH
-    API --> LLM
-    API --> IMG
-    API --> ML
-    ORCH --> LLM
-    ORCH --> IMG
-    API <--> DB
+    ORCH --> RES["Web Research<br/>(Live Fetch / Tavily)"]
+    ORCH --> LLM["NVIDIA Build LLM<br/>(OpenAI-Compatible)"]
+    ORCH --> IMG["NVIDIA FLUX<br/>Image Generation"]
+    ROUTER --> LLM
+    ROUTER --> IMG
+
+    API --> DB[("SQLite<br/>Workspaces · Leads · Runs")]
+    API --> VAULT["AES-GCM Credential Vault<br/>(Per-Org Encrypted Keys)"]
+    IMG --> MEDIA["/media/* Static Store"]
 ```
 
 ---
 
 ## Specialist Agent Team
 
-| Mascot | Agent | Role & Capabilities |
-| :---: | :--- | :--- |
-| <img src="frontend/public/mascots/portraits/orchestrator.png" width="44" /> | **Orchestrator** | Routes objectives across the 6-stage campaign pipeline or delegates `@Name` mentions to specialists with live telemetry. |
-| <img src="frontend/public/mascots/portraits/creative.png" width="44" /> | **Ad & Image Generator** | Produces structured ad copy (Headline, Primary Text, Visual Prompt, CTA) and generates real ad visuals via NVIDIA NIM (`flux-3-image-klein` / `flux`) rendered inline in chat. |
-| <img src="frontend/public/mascots/portraits/research.png" width="44" /> | **Competitor Analyst** | Benchmarks positioning, pricing, and checkout/conversion wedges grounded in live research sources. |
-| <img src="frontend/public/mascots/portraits/strategy.png" width="44" /> | **Creative Director** | Crafts multi-angle hooks, proof points, and CTAs tailored to target buyer personas. |
-| <img src="frontend/public/mascots/portraits/analytics.png" width="44" /> | **Growth CFO** | Computes live workspace CPL, ROI, qualification rates, and budget reallocation recommendations. |
-| <img src="frontend/public/mascots/portraits/leadgen.png" width="44" /> | **Lead Engine** | Prospects real local businesses from open data (no API key required) and imports scored leads into the CRM. |
+| Mascot | Agent | `@Handle` | Core Responsibility |
+| :---: | :--- | :--- | :--- |
+| <img src="frontend/public/mascots/portraits/orchestrator.png" width="38" alt="Orchestrator" /> | **Orchestrator** | `@Orchestrator` | Coordinates multi-stage runs, delegates sub-tasks, and streams live status events |
+| <img src="frontend/public/mascots/portraits/campaign.png" width="38" alt="Campaign Agent" /> | **Campaign Agent** | `@Campaign Agent` | Packages deliverables and pauses at Stage 6 for human approval before launch |
+| <img src="frontend/public/mascots/portraits/research.png" width="38" alt="Research Agent" /> | **Research Agent** | `@Research Agent` | Fetches target URLs, extracts positioning & ICP signals with cited sources |
+| <img src="frontend/public/mascots/portraits/strategy.png" width="38" alt="Strategy Agent" /> | **Strategy Agent** | `@Strategy Agent` | Synthesizes channel strategy, audience angles, and offer positioning |
+| <img src="frontend/public/mascots/portraits/creative.png" width="38" alt="Creative Agent" /> | **Creative Director** | `@Creative Director` | Crafts structured **Headline**, **Primary Text**, and **Visual Prompt** ad variants |
+| <img src="frontend/public/mascots/portraits/creative.png" width="38" alt="Ad & Image Generator" /> | **Ad & Image Generator** | `@Ad & Image Generator` | Generates studio-grade ad visuals via NVIDIA FLUX (`ai.api.nvidia.com`) & Pollinations |
+| <img src="frontend/public/mascots/portraits/video.png" width="38" alt="Video Agent" /> | **Video Agent** | `@Video Agent` | Scripts short-form product & social video storyboards |
+| <img src="frontend/public/mascots/portraits/leadgen.png" width="38" alt="Lead Generation Agent" /> | **Lead Generation Agent** | `@Lead Generation Agent` | Discovers B2B prospects from open data and scores ICP fit |
+| <img src="frontend/public/mascots/portraits/linkedin.png" width="38" alt="LinkedIn Agent" /> | **LinkedIn Agent** | `@LinkedIn Agent` | Writes executive thought-leadership posts and outbound sequences |
+| <img src="frontend/public/mascots/portraits/calendar.png" width="38" alt="Calendar Agent" /> | **Calendar Agent** | `@Calendar Agent` | Schedules campaign milestones, follow-ups, and `.ics` / Google Calendar reminders |
+| <img src="frontend/public/mascots/portraits/analytics.png" width="38" alt="Analytics & CFO" /> | **Analytics / Growth CFO** | `@Growth CFO` | Evaluates spend, CPL, qualified leads, revenue, and ROI with actionable recommendations |
 
 ---
 
-## Key Features & Pages
+## Security & Engineering Rigor
 
-- **Editorial Landing Page (`/login`)**: Dark-and-emerald editorial hero (*"The future of growth is human + AI"*), interactive sections (`Choose Your Adventure`, `AI Changing Growth & Outbound`, `GenAI Workflow Execution`), cookie consent, and sign-in modal with one-click demo access.
-- **Command Center (`/`)**: Launch 6-stage campaign workflows from any URL + objective, or route `@Name` prompts to specialist agents.
-- **Agent Workspace (`/agents`)**: Three-pane real-time AI workspace with animated mascots, conversation history, live workflow stage tracker, formatted markdown responses, and inline generated ad image previews.
-- **Campaign Review (`/campaigns/:id`)**: Inspect Strategy, Creatives (copy, video script, visuals), Sources & Evidence, and Approve/Reject drafts with audit logging.
-- **Leads CRM (`/leads`) & Public Capture Form (`/f/:brandId`)**: Manage pipeline stages, import CSVs, share unauthenticated public capture forms, review 0–100 ML fit scores with reason badges, and apply bounded manual score overrides.
-- **Lead Engine (`/discover`)**: Open-data outbound business prospecting with market/category filters, offline sample mode, and selective CRM import.
-- **Performance Dashboard (`/dashboard`)**: Recharts visualizations for campaign spend vs. leads, score distributions, stage breakdowns, and KPI cards.
-- **Activity Audit Trail (`/activity`)**: Chronological log of task events, campaign approvals, lead updates, and agent CRUD with actor email attribution.
-- **Encrypted Integrations (`/integrations`)**: Per-organization Fernet-encrypted storage for **NVIDIA Build / OpenAI-compatible LLM** (with per-task model routing), **Image Generation API** (NVIDIA NIM FLUX / OpenAI `/images/generations`), **Tavily Search**, and **Google Workspace OAuth** (Gmail & Calendar).
-
----
-
-## Security & Engineering Highlights
-
-- **Zero Silent Demo Fallbacks for Configured LLMs:** When a live LLM or Image API key is saved, `FallbackProvider` is bypassed so real model responses and real upstream errors surface transparently.
-- **Authentication & Token Revocation:** PBKDF2-SHA256 password hashing (120,000 iterations), HS256 JWTs with unique `jti` claims, and server-side revocation via `POST /api/auth/logout`.
-- **Per-Org Credential Encryption:** API keys and OAuth secrets are encrypted at rest using Fernet (`integrations.py`) and masked (`••••XXXX`) on all API responses.
-- **Strict Input Validation:** Pydantic validators enforce `http://`/`https://` URLs on tasks, non-empty trimmed objectives/messages, `0–100` bounds on lead score overrides, and `1–100` bounds on discovery `max_leads`.
-- **XSS-Safe Message Formatting:** Custom React `FormattedMessage` renderer parses bold labels, headings, lists, code, and `/media/...` image previews without `dangerouslySetInnerHTML`.
+- **Encrypted Integration Vault:** API keys (NVIDIA Build, Image Gen, Tavily, Google OAuth) are encrypted at rest with **AES-GCM** per organization and are **never returned** to the browser after saving (masked as `••••XXXX`).
+- **Authentication & Session Hygiene:** Passwords hashed via **PBKDF2-HMAC** with signed session tokens and strict workspace/organization isolation on every query.
+- **SSRF & Input Hardening:** URL fetchers validate schemes and block private/loopback/link-local IP ranges; Pydantic schemas strictly validate all API payloads.
+- **Automated Verification:** Comprehensive `pytest` suite (`test_integration`, `test_llm_routing`, `test_workflow`, `test_discovery`, `test_public_leads`, `test_security_and_validation`) plus strict TypeScript (`tsc`) & Vite production builds.
 
 ---
 
@@ -99,47 +128,41 @@ flowchart LR
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, TypeScript 5.7, Vite 6, React Router 6, Recharts 2, Motion, Lucide React |
-| **Backend** | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic v2, HTTPX, BeautifulSoup4 |
-| **AI & ML** | NVIDIA Build NIM (`integrate.api.nvidia.com/v1` + `ai.api.nvidia.com/v1/genai`), OpenAI-compatible APIs, Tavily Search, scikit-learn (`StandardScaler` + `LogisticRegression`) |
-| **Auth & Security** | PyJWT, Cryptography (Fernet), PBKDF2-HMAC-SHA256 |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, `motion` (Framer Motion), Lucide Icons |
+| **Backend** | Python 3.11+, FastAPI, Pydantic v2, SQLite, Server-Sent Events (SSE), `httpx` |
+| **AI & Media** | NVIDIA Build OpenAI-compatible API, NVIDIA FLUX (`ai.api.nvidia.com/v1/genai/...`), Tavily Search, Pollinations fallback |
+| **Security** | AES-GCM (`cryptography`), PBKDF2-HMAC, SSRF IP/Host filtering, CORS allowlists |
 
 ---
 
-## Quickstart (Local Development)
+## Quickstart
 
-### 1. Backend (FastAPI)
-
-```powershell
+### 1. Start the Backend (`FastAPI`)
+```bash
 cd backend
 python -m venv .venv
-.\.venv\Scripts\activate
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 2. Frontend (Vite + React)
-
-```powershell
+### 2. Start the Frontend (`Vite + React`)
+```bash
 cd frontend
 npm install
 npm run dev
 ```
+Open **[http://localhost:5173](http://localhost:5173)** and click **Try Demo Account** (or sign in with `demo@svc.local` / `demo1234`).
 
-Open **http://localhost:5173** and sign in with the seeded demo workspace:
-- **Email:** `demo@svc.local`
-- **Password:** `demo1234`
+### 3. Connect Live AI Models (Optional)
+Navigate to **Integrations** in the sidebar:
+- **NVIDIA Build LLM:** Base URL `https://integrate.api.nvidia.com/v1`, your `nvapi-...` key, and a model such as `mistralai/mistral-large-4-1t-a52b`.
+- **Image Generation:** Your `nvapi-...` image key, Base URL `https://ai.api.nvidia.com/v1`, and a FLUX model (e.g., `black-forest-labs/flux.1-dev` or `black-forest-labs/flux-3-image-klein`).
 
-### 3. Run Tests & Production Build
-
-```powershell
-# Backend test suite
+### 4. Run Tests
+```bash
 cd backend
-.\.venv\Scripts\python.exe -m pytest -q
-
-# Frontend TypeScript check & Vite build
-cd frontend
-npm run build
+pytest -q
 ```
 
 ---
@@ -149,24 +172,27 @@ npm run build
 ```text
 ├── backend/
 │   ├── app/
-│   │   ├── api/            # Auth, brands, tasks, campaigns, leads, agents, activity, integrations, public
-│   │   ├── services/       # Workflow, research, strategy, creative, images, discovery, scoring, agent_chat
-│   │   │   └── llm/        # Provider factory, OpenAI-compat/NVIDIA client, Ollama, schemas, fixtures
-│   │   ├── models.py       # SQLAlchemy ORM models
-│   │   ├── security.py     # PBKDF2 hashing, JWT + jti revocation
-│   │   └── seed.py         # Demo workspace & 4 built-in specialist agents
-│   └── tests/              # Pytest suite (auth, workflow, scoring, integrations, security & validation)
-└── frontend/
-    ├── public/
-    │   ├── favicon.svg     # Custom geometric brand icon
-    │   └── mascots/        # Animated GIFs, state PNGs, and specialist portraits
-    └── src/
-        ├── components/     # Layout, BrandLogo, FormattedMessage, IntegrationEditor, AgentMascot, landing/
-        └── pages/          # Login (Landing), CommandCenter, AgentWorkspace, Leads, Discover, Dashboard, Campaign, Agents, Activity, Integrations
+│   │   ├── api/            # Auth, campaigns, agents, leads, discovery, integrations, public forms
+│   │   ├── services/       # Orchestrator, LLM routing, FLUX image gen, research, scoring, vault
+│   │   ├── models.py       # SQLite schema & workspace models
+│   │   └── security.py     # PBKDF2-HMAC, AES-GCM vault, SSRF guards
+│   └── tests/              # Unit, integration, routing, and security test suites
+├── frontend/
+│   ├── public/             # Brand favicon.svg & animated agent mascots
+│   └── src/
+│       ├── components/     # Editorial landing sections, AgentMascot, FormattedMessage, Layout
+│       └── pages/          # CommandCenter, AgentWorkspace, Leads, Discover, Dashboard, Integrations
+├── docs/
+│   └── screenshots/        # Live captured screenshots of every core workflow
+└── README.md
 ```
 
 ---
 
-## Author
+<div align="center">
 
-Built by **Vaibhav Sharma** ([@vaibhavsharma3649-netizen](https://github.com/vaibhavsharma3649-netizen)).
+**Built with precision by [Vaibhav Sharma](https://github.com/vaibhavsharma3649-netizen)**
+
+*SVC Growth OS — Human Judgment + Autonomous AI Execution*
+
+</div>
