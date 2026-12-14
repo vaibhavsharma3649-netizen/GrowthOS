@@ -15,6 +15,10 @@ async def run_strategy(db, brand, research, objective: str) -> StrategyOutput:
         "positioning": report.get("positioning", ""),
         "icp": report.get("icp", ""),
         "opportunities": report.get("opportunities", []),
+        "competitors": report.get("competitors", []),
+        "audience_pain_points": [pain for audience in report.get("audiences", []) for pain in audience.get("pain_points", [])],
+        "trends": report.get("trends", []),
+        "sources": report.get("sources", []),
     }
     return await provider.generate_structured(
         STRATEGY_SYSTEM,

@@ -46,6 +46,7 @@ class Concept(BaseModel):
     angle: str
     copy_direction: str = ""
     hypothesis: str = ""
+    source_finding: str = ""
 
 
 class StrategyOutput(BaseModel):
@@ -64,6 +65,7 @@ class CopyVariant(BaseModel):
     body: str
     cta: str
     concept: str = ""
+    research_finding: str = ""
 
 
 class CopyOutput(BaseModel):

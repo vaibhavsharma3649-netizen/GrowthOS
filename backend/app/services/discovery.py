@@ -155,11 +155,17 @@ def run_discovery(
     max_leads: int = 10,
     sample: bool = False,
 ) -> dict:
-    agent = _agent()
     max_leads = max(1, min(int(max_leads or 10), MAX_DISCOVERY_LEADS))
     if sample:
-        result = agent.sample_run()
+        try:
+            result = _agent().sample_run()
+        except Exception:
+            result = {"leads": [
+                {"id": "demo-1", "name": "Anita Sharma", "owner_name": "Anita Sharma", "email": "anita@example.com", "phone": "+91 90000 00001", "tier": "A", "confidence": "confirmed", "why": "Coaching institute with an active admissions funnel", "city": "Jaipur", "category": "coaching institute", "score": 82},
+                {"id": "demo-2", "name": "Rajasthan Learning Hub", "owner_name": "Rajasthan Learning Hub", "email": "hello@example.com", "phone": "", "tier": "B", "confidence": "unknown", "why": "Education business with a visible growth opportunity", "city": "Jaipur", "category": "coaching institute", "score": 68},
+            ], "notice": "Built-in demo sample; no live discovery provider was available."}
     else:
+        agent = _agent()
         market = (market or "").strip()
         if not market:
             raise ValueError("Enter a city, county, or metro area.")

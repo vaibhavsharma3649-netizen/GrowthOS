@@ -47,12 +47,10 @@ def features_for(payload: dict) -> dict:
     if source_score is None:
         source_score = derive_source_score(payload.get("source"))
     return {
-        "source_score": _to_float(source_score),
-        "company_size": _to_int(payload.get("company_size"), 50),
-        "seniority": _to_int(payload.get("seniority"), 0),
-        "engagement_count": _to_int(payload.get("engagement_count"), 0),
-        "has_phone": 1 if phone else _to_int(payload.get("has_phone"), 0),
-        "budget_signal": _to_float(payload.get("budget_signal"), 0.0),
+        "lead_source": payload.get("lead_source") or payload.get("source") or "Unknown",
+        "current_occupation": payload.get("current_occupation") or "Unknown",
+        "total_visits": _to_int(payload.get("total_visits"), 0),
+        "time_on_site": _to_float(payload.get("time_on_site"), 0.0),
     }
 
 
@@ -101,6 +99,7 @@ def create_lead(db, brand, payload: dict) -> Lead:
         notes=(payload.get("notes") or "").strip(),
         manual_override=False,
         feedback=(payload.get("feedback") or "").strip(),
+        variant=(payload.get("variant") or "").strip(),
     )
     db.add(lead)
     db.flush()

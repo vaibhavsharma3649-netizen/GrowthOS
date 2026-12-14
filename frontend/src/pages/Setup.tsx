@@ -33,7 +33,7 @@ export default function Setup() {
           <h1>Connect real data</h1>
           <p className="muted">
             The product works immediately in demo mode. Add free keys now to turn on live
-            research and real Gmail/Calendar actions.
+            research integrations only; outbound messaging and calendar actions are outside this demo.
           </p>
         </div>
         <span className="badge badge-info">Step 1 of 1</span>

@@ -21,7 +21,7 @@ export default function Integrations() {
     const message = params.get("message") ?? "";
     setNotice(
       google === "connected"
-        ? "Google connected. Gmail and Calendar are ready."
+        ? "Google connection saved for the demo integration surface."
         : `Google connection failed. ${message}`,
     );
     window.history.replaceState({}, "", "/integrations");
@@ -58,7 +58,7 @@ export default function Integrations() {
                   : "The demo works without keys."}
               </strong>
               <p className="muted small">
-                Tavily powers live research. Google powers real Gmail and Calendar after OAuth.
+                Tavily can power live research. Messaging and calendar execution are outside the hackathon demo.
                 OpenAI-compatible models are optional.
               </p>
             </div>

@@ -180,6 +180,8 @@ export interface PublicBrand {
   name: string;
   industry: string;
   website_url: string;
+  variant: "A" | "B";
+  analytics?: { variants: Record<string, { visitors: number; submissions: number; conversion_rate: number; enough_data: boolean }>; next_test: string };
 }
 
 export interface Dashboard {

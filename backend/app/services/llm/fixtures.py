@@ -43,14 +43,6 @@ def _research(context: dict) -> dict:
                 kind="verified",
             )
         )
-    sources.append(
-        Source(
-            url="https://example.com/industry-report",
-            title=f"{industry} buying trends",
-            excerpt="Hypothesis: buyers consolidate tools and prioritize measurable payback.",
-            kind="hypothesis",
-        )
-    )
     data = ResearchOutput(
         business_name=brand,
         positioning=f"{brand} is positioned as a practical solution for {industry} teams.",
@@ -94,7 +86,7 @@ def _research(context: dict) -> dict:
             Trend(
                 title="Proof over promises",
                 summary="Buyers expect measurable outcomes and transparent pricing.",
-                source_url="https://example.com/industry-report",
+                source_url=url,
             ),
         ],
         opportunities=[
@@ -130,18 +122,21 @@ def _strategy(context: dict) -> dict:
                 angle="Show how fast a team reaches the first measurable win.",
                 copy_direction="Concrete before/after with a short proof point.",
                 hypothesis="Speed is a stronger hook than feature depth.",
+                source_finding="Buyers prioritize measurable time-to-value.",
             ),
             Concept(
                 name="Audit-ready growth",
                 angle="Make finance the hero with clean reporting and payback.",
                 copy_direction="Lead with control, predictability, and numbers.",
                 hypothesis="Finance buyers unlock larger budgets.",
+                source_finding="Buyers expect measurable outcomes and transparent pricing.",
             ),
             Concept(
                 name="Narrow wedge",
                 angle="Solve one painful workflow before selling the platform.",
                 copy_direction="Single outcome, single CTA.",
                 hypothesis="Lower friction increases demo conversion.",
+                source_finding="Teams are reducing tool count and demanding integrated workflows.",
             ),
         ],
         experiments=[
@@ -166,6 +161,7 @@ def _copy(context: dict) -> dict:
                 ),
                 cta="See the ROI model",
                 concept="Time to value",
+                research_finding="Buyers prioritize measurable time-to-value.",
             ),
             CopyVariant(
                 headline="Growth your CFO can sign off on",
@@ -175,6 +171,7 @@ def _copy(context: dict) -> dict:
                 ),
                 cta="Book a finance demo",
                 concept="Audit-ready growth",
+                research_finding="Buyers expect measurable outcomes and transparent pricing.",
             ),
             CopyVariant(
                 headline="One painful workflow, solved this week",
@@ -184,6 +181,7 @@ def _copy(context: dict) -> dict:
                 ),
                 cta="Get the wedge plan",
                 concept="Narrow wedge",
+                research_finding="Teams are reducing tool count and demanding integrated workflows.",
             ),
         ],
         simulated=True,

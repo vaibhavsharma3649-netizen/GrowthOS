@@ -15,7 +15,6 @@ from app.models import (
     Workspace,
 )
 from app.services.audit import write_audit
-from app.services.metrics import seed_metrics
 
 router = APIRouter(prefix="/api/campaigns", tags=["campaigns"])
 
@@ -169,10 +168,9 @@ def approve_campaign(
             "campaign_name": campaign.name,
             "message": f"Approved campaign '{campaign.name}'",
             "comment": payload.comment,
-            "simulated_metrics": True,
+            "simulated_metrics": False,
         },
     )
-    seed_metrics(db, campaign.id, days=7)
     db.commit()
     db.refresh(campaign)
     return _campaign_dict(campaign)

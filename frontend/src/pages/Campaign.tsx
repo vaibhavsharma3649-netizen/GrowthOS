@@ -354,9 +354,9 @@ export default function Campaign() {
                   This campaign is already {campaign.status}; approval is one-way.
                 </p>
               )}
-              {campaign.simulated && (
+              {campaign.status === "approved" && (
                 <div className="notice">
-                  Approval seeds seven days of simulated performance metrics for the dashboard.
+                  No results yet. Metrics appear after a connected channel reports real activity.
                 </div>
               )}
             </div>

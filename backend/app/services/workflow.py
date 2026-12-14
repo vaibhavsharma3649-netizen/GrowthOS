@@ -5,7 +5,7 @@ from sqlalchemy import func
 
 from app.db import SessionLocal
 from app.models import Brand, Campaign, Creative, ResearchReport, Task, TaskEvent, Workspace
-from app.services.creative import format_script, run_copy, run_script
+from app.services.creative import format_script, run_copy, run_copy_critic, run_script
 from app.services.images import generate_image
 from app.services.research import run_research
 from app.services.strategy import run_strategy
@@ -53,10 +53,10 @@ def build_campaign(db, brand, task, research, strategy, copies, images, script) 
                 kind="copy",
                 variant_label=LABELS[index],
                 headline=variant.headline,
-                body=variant.body,
+                body=(f"Research finding used: {variant.research_finding}\n\n" if getattr(variant, "research_finding", "") else "") + variant.body,
                 cta=variant.cta,
-                provider="demo",
-                is_simulated=True,
+                provider="demo" if copies.simulated else "llm",
+                is_simulated=copies.simulated,
             )
         )
     for index, (variant, image) in enumerate(zip(copies.variants[:3], images)):
@@ -152,6 +152,7 @@ class WorkflowRunner:
             record_event(db, task, "tool", "Writing copy")
             db.commit()
             copies = asyncio.run(run_copy(db, brand, strategy, task.objective))
+            copies = asyncio.run(run_copy_critic(db, brand, strategy, research, task.objective, copies, task=task))
             record_event(
                 db,
                 task,

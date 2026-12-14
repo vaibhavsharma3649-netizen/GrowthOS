@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../api";
 import type { PublicBrand } from "../types";
 
@@ -14,16 +14,25 @@ const emptyForm = {
 
 export default function PublicLeadForm() {
   const { brandId } = useParams();
+  const [searchParams] = useSearchParams();
   const [brand, setBrand] = useState<PublicBrand | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [visitorId] = useState(() => {
+    const key = "svc_public_visitor";
+    const current = localStorage.getItem(key);
+    if (current) return current;
+    const created = crypto.randomUUID(); localStorage.setItem(key, created); return created;
+  });
 
   useEffect(() => {
     if (!brandId) return;
-    apiFetch<PublicBrand>(`/api/public/brands/${brandId}`)
+    const requested = searchParams.get("v");
+    const query = requested === "A" || requested === "B" ? `?v=${requested}&visitor_id=${visitorId}` : `?visitor_id=${visitorId}`;
+    apiFetch<PublicBrand>(`/api/public/brands/${brandId}${query}`)
       .then((body) => {
         setBrand(body);
         setError("");
@@ -32,7 +41,7 @@ export default function PublicLeadForm() {
         setError(err instanceof ApiError ? err.detail : "This form is unavailable.");
       })
       .finally(() => setLoading(false));
-  }, [brandId]);
+  }, [brandId, searchParams, visitorId]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,7 +51,7 @@ export default function PublicLeadForm() {
     try {
       await apiFetch(`/api/public/brands/${brandId}/leads`, {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, variant: brand?.variant || "A", visitor_id: visitorId }),
       });
       setSubmitted(true);
       setForm(emptyForm);
@@ -78,7 +87,7 @@ export default function PublicLeadForm() {
         <p className="eyebrow">Contact {brand.name}</p>
         <h1>Tell us what you want to improve</h1>
         <p className="muted">
-          Share a few details and the {brand.name} team will follow up. No account is needed.
+          Share a few details and the {brand.name} team will follow up. No account is needed. This is a demo form; entries are used for showcase analytics.
         </p>
 
         {submitted ? (
@@ -125,7 +134,7 @@ export default function PublicLeadForm() {
                 />
               </label>
               <label className="field">
-                <span>Phone</span>
+                <span>Phone (optional)</span>
                 <input
                   type="tel"
                   value={form.phone}
@@ -156,6 +165,21 @@ export default function PublicLeadForm() {
               {submitting ? "Sending..." : "Send request"}
             </button>
           </form>
+        )}
+        {brand.analytics && (
+          <div className="notice" style={{ marginTop: 18 }}>
+            <strong>Demo experiment</strong>
+            <div className="grid two" style={{ marginTop: 8, gap: 8 }}>
+              {Object.entries(brand.analytics.variants).map(([label, stats]) => (
+                <div key={label} className="card">
+                  <strong>Variant {label}</strong>
+                  <div className="small muted">{stats.visitors} visitors · {stats.submissions} submissions</div>
+                  <div className="small">{stats.enough_data ? `${(stats.conversion_rate * 100).toFixed(1)}% conversion` : "Not enough data"}</div>
+                </div>
+              ))}
+            </div>
+            <div className="small" style={{ marginTop: 8 }}>{brand.analytics.next_test}</div>
+          </div>
         )}
       </section>
     </div>

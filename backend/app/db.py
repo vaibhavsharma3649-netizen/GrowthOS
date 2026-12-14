@@ -41,3 +41,7 @@ def init_db() -> None:
                 )
             if "notes" not in columns:
                 conn.exec_driver_sql("ALTER TABLE leads ADD COLUMN notes TEXT DEFAULT ''")
+            if "variant" not in columns:
+                conn.exec_driver_sql("ALTER TABLE leads ADD COLUMN variant VARCHAR(1) DEFAULT ''")
+            conn.exec_driver_sql("CREATE TABLE IF NOT EXISTS visits (id VARCHAR(32) PRIMARY KEY, brand_id VARCHAR(32) NOT NULL, visitor_key VARCHAR(200) NOT NULL, variant VARCHAR(1) NOT NULL, created_at DATETIME)")
+            conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS uq_visits_brand_visitor ON visits (brand_id, visitor_key)")

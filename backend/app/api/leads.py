@@ -34,6 +34,10 @@ class LeadCreate(BaseModel):
     campaign_id: str | None = None
     stage: str = "new"
     notes: str = ""
+    lead_source: str = ""
+    current_occupation: str = ""
+    total_visits: int = 0
+    time_on_site: float = 0.0
 
 
 class LeadPatch(BaseModel):
@@ -85,6 +89,7 @@ def _lead_dict(lead: Lead) -> dict:
         "notes": lead.notes,
         "manual_override": lead.manual_override,
         "feedback": lead.feedback,
+        "variant": lead.variant,
         "created_at": lead.created_at,
         "updated_at": lead.updated_at,
     }

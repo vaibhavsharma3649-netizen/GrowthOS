@@ -19,7 +19,7 @@
 
 *Enter a business URL and an objective. SVC Growth OS researches the company, discovers high-intent leads, drafts positioning strategy, writes structured ad copy, generates studio-grade FLUX visuals, and routes specialist tasks in real time.*
 
-[Product Tour](#-visual-product-tour) • [Architecture](#-system-architecture) • [Agent Roster](#-specialist-agent-team) • [Security & Engineering](#-security--engineering-rigor) • [Quickstart](#-quickstart)
+[Product Tour](#-visual-product-tour) • [Demo Story](#-demo-story) • [Architecture](#-system-architecture) • [Quickstart](#-quickstart)
 
 </div>
 
@@ -33,6 +33,30 @@ Modern growth teams stitch together five disconnected tools—scrapers, enrichme
 - **Real AI + Zero-Friction Resilience:** Connects directly to **NVIDIA Build** (OpenAI-compatible LLMs such as `mistralai/mistral-large-4-1t-a52b`) and **NVIDIA FLUX** image endpoints, while supporting labelled deterministic fallbacks if no API key is configured.
 - **Direct `@Mention` Specialist Routing:** Summon any specialist (`@Ad & Image Generator`, `@Growth CFO`, `@Creative Director`, `@Competitor Analyst`, `@Lead Generation Agent`) directly in chat or the Command Center with structured, formatted outputs.
 - **Built-In B2B Lead Engine & Public Capture:** Discover companies from open data, score ICP fit, manage funnel stages (`New` → `Qualified` → `Contacted` → `Converted`), and embed public lead forms.
+
+## Demo Story
+
+The showcase path is intentionally narrow and easy to reproduce:
+
+1. Create or reset the local demo workspace.
+2. Enter a coaching institute URL and an objective such as “increase qualified admissions enquiries”.
+3. Review evidence-backed research, audience pain points, competitors, trends, and strategy concepts.
+4. Inspect three ad variants, each labelled with the research finding it used, plus image concepts and a 30-second script.
+5. Approve the campaign as a human reviewer. Approval creates a draft state only; it does not invent campaign performance.
+6. Open `/f/:brandId`, compare variants A and B, and watch unique visitors and submissions accumulate.
+
+All fallback and demo output is visibly labelled. Live LLM, search, and image providers are optional integrations; secrets stay server-side and are never committed.
+
+### Current implementation status
+
+| Capability | Status | Demo note |
+|---|---|---|
+| URL research and source safety | Ready | Full page text is passed as information, with SSRF and redirect protection. |
+| Research → strategy → copy handoff | Ready | Competitors, pain points, trends, sources, audiences, and brand voice are preserved. |
+| Evidence-linked creative | Ready | Variants show the research finding used; unsupported claims are flagged for review. |
+| Lead scoring | Ready | Four observable fields, stratified holdout, and baseline comparison. |
+| Public A/B capture | Ready | Random assignment persists per browser; `?v=A` and `?v=B` override it. |
+| Live sending, calendar execution, deployment, QR testing | Out of scope | Deliberately excluded from this hackathon build. |
 
 ---
 
@@ -110,7 +134,7 @@ flowchart LR
 | <img src="frontend/public/mascots/portraits/video.png" width="38" alt="Video Agent" /> | **Video Agent** | `@Video Agent` | Scripts short-form product & social video storyboards |
 | <img src="frontend/public/mascots/portraits/leadgen.png" width="38" alt="Lead Generation Agent" /> | **Lead Generation Agent** | `@Lead Generation Agent` | Discovers B2B prospects from open data and scores ICP fit |
 | <img src="frontend/public/mascots/portraits/linkedin.png" width="38" alt="LinkedIn Agent" /> | **LinkedIn Agent** | `@LinkedIn Agent` | Writes executive thought-leadership posts and outbound sequences |
-| <img src="frontend/public/mascots/portraits/calendar.png" width="38" alt="Calendar Agent" /> | **Calendar Agent** | `@Calendar Agent` | Schedules campaign milestones, follow-ups, and `.ics` / Google Calendar reminders |
+| <img src="frontend/public/mascots/portraits/calendar.png" width="38" alt="Calendar Agent" /> | **Calendar Agent** | `@Calendar Agent` | Plans campaign milestones for later human execution |
 | <img src="frontend/public/mascots/portraits/analytics.png" width="38" alt="Analytics & CFO" /> | **Analytics / Growth CFO** | `@Growth CFO` | Evaluates spend, CPL, qualified leads, revenue, and ROI with actionable recommendations |
 
 ---
@@ -143,6 +167,7 @@ cd backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+python -m app.seed --reset  # wipes existing local data, then creates the demo workspace
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -152,7 +177,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open **[http://localhost:5173](http://localhost:5173)** and click **Try Demo Account** (or sign in with `demo@svc.local` / `demo1234`).
+Open **[http://localhost:5173](http://localhost:5173)** and click **Try Demo Account** (or sign in with `demo@svc.local` / `demo1234`). The demo does not send Gmail messages or create Calendar events.
 
 ### 3. Connect Live AI Models (Optional)
 Navigate to **Integrations** in the sidebar:
@@ -164,6 +189,30 @@ Navigate to **Integrations** in the sidebar:
 cd backend
 pytest -q
 ```
+
+For the frontend build:
+
+```bash
+cd frontend
+npm run build
+```
+
+### Configuration
+
+Copy `.env.example` if one is provided by your deployment setup, or configure values through the Integrations screen. Never commit `.env`, API keys, OAuth secrets, or downloaded lead data. The default local mode is deterministic demo mode and requires no provider key.
+
+### Demo data and scoring
+
+The demo workflow is labelled simulated until a real provider or channel reports results. Approval does not create performance metrics.
+
+```text
+URL + objective -> safe page fetch/search -> research evidence -> strategy -> copy critic -> campaign draft
+                                                    \-> public A/B form -> unique visits + lead variants -> dashboard
+```
+
+Lead scoring uses a single scikit-learn preprocessing + logistic-regression pipeline with a stratified 80/20 holdout. It uses only lead source, current occupation, total visits, and time on site; `Select` and blank values are missing, and post-sales / Asymmetrique columns are excluded. The reference dataset is another education company's 9,240-row Kaggle Lead Scoring dataset; new form visitors have limited activity, so this is a directional demo signal rather than a universal propensity model. The CSV is not committed to this repository; check its Kaggle license terms before adding a local copy.
+
+On the checked-in runnable fallback (used only when the licensed CSV is absent), the 80/20 holdout reports precision **0.8571**, recall **0.5455**, ROC-AUC **0.8298**, confusion matrix `[[44, 3], [15, 18]]`; the most-common-class baseline has precision **0.0** and recall **0.0**. Keep these values tied to the local dataset copy when presenting them; do not treat synthetic fallback metrics as production evidence.
 
 ---
 
@@ -186,6 +235,14 @@ pytest -q
 │   └── screenshots/        # Live captured screenshots of every core workflow
 └── README.md
 ```
+
+## Verification notes
+
+- Database records are stored in SQLite and survive an application process restart when the same `DATABASE_URL` is used.
+- `python -m app.seed --reset` is destructive for the configured local database: it drops existing tables and reseeds the demo workspace.
+- The public form counts unique visitors by a browser-held visitor key and stores the assigned variant with each lead.
+- Variant conversion rates are intentionally marked **Not enough data** below 30 visitors per variant.
+- The model metrics in this README describe the runnable fallback only. If a licensed local Kaggle CSV is added under `backend/data/lead_scoring.csv`, rerun the evaluator and replace the reported values with metrics from that exact file.
 
 ---
 
