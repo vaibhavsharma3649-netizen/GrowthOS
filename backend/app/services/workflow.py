@@ -5,7 +5,7 @@ from sqlalchemy import func
 
 from app.db import SessionLocal
 from app.models import Brand, Campaign, Creative, ResearchReport, Task, TaskEvent, Workspace
-from app.services.creative import run_copy
+from app.services.creative import format_script, run_copy, run_script
 from app.services.images import generate_image
 from app.services.research import run_research
 from app.services.strategy import run_strategy
@@ -27,7 +27,7 @@ def record_event(db, task, type_: str, message: str, payload: dict | None = None
     return event
 
 
-def build_campaign(db, brand, task, research, strategy, copies, images) -> Campaign:
+def build_campaign(db, brand, task, research, strategy, copies, images, script) -> Campaign:
     workspace = db.get(Workspace, brand.workspace_id)
     campaign = Campaign(
         org_id=workspace.org_id,
@@ -39,7 +39,9 @@ def build_campaign(db, brand, task, research, strategy, copies, images) -> Campa
         status="draft",
         strategy_json=strategy.model_dump(),
         sources_json=(research.output_json or {}).get("sources", []),
-        simulated=bool(research.simulated or strategy.simulated or copies.simulated),
+        simulated=bool(
+            research.simulated or strategy.simulated or copies.simulated or script.simulated
+        ),
     )
     db.add(campaign)
     db.flush()
@@ -72,14 +74,27 @@ def build_campaign(db, brand, task, research, strategy, copies, images) -> Campa
                 is_simulated=image.is_simulated,
             )
         )
+    db.add(
+        Creative(
+            campaign_id=campaign.id,
+            kind="script",
+            variant_label="30s reel",
+            headline=script.title,
+            body=format_script(script),
+            cta=script.cta,
+            prompt=f"30-second reel for {brand.name}: {task.objective}",
+            provider="demo",
+            is_simulated=script.simulated,
+        )
+    )
     db.flush()
     return campaign
 
 
-async def _generate_images(prompts: list[str], brand, media_key: str):
+async def _generate_images(prompts: list[str], brand, media_key: str, db=None, org_id: str | None = None):
     return await asyncio.gather(
         *[
-            generate_image(prompt, brand, media_key, index)
+            generate_image(prompt, brand, media_key, index, db=db, org_id=org_id)
             for index, prompt in enumerate(prompts)
         ]
     )
@@ -146,13 +161,25 @@ class WorkflowRunner:
             )
             db.commit()
 
+            record_event(db, task, "tool", "Writing video script")
+            db.commit()
+            script = asyncio.run(run_script(db, brand, strategy, research, task.objective))
+            record_event(
+                db,
+                task,
+                "artifact",
+                "Video script ready",
+                {"title": script.title, "simulated": script.simulated},
+            )
+            db.commit()
+
             record_event(db, task, "tool", "Generating images")
             db.commit()
             prompts = [
                 f"{variant.headline}. {brand.name}. Clean B2B advertising visual, no embedded text."
                 for variant in copies.variants[:3]
             ]
-            images = asyncio.run(_generate_images(prompts, brand, task.id))
+            images = asyncio.run(_generate_images(prompts, brand, task.id, db=db, org_id=task.org_id))
             for index, image in enumerate(images):
                 record_event(
                     db,
@@ -163,7 +190,7 @@ class WorkflowRunner:
                 )
             db.commit()
 
-            campaign = build_campaign(db, brand, task, research, strategy, copies, images)
+            campaign = build_campaign(db, brand, task, research, strategy, copies, images, script)
             record_event(
                 db,
                 task,

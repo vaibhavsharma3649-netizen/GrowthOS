@@ -27,3 +27,17 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    if settings.database_url.startswith("sqlite"):
+        with engine.begin() as conn:
+            columns = {
+                row[1] for row in conn.exec_driver_sql("PRAGMA table_info(leads)").fetchall()
+            }
+            if "external_id" not in columns:
+                conn.exec_driver_sql(
+                    "ALTER TABLE leads ADD COLUMN external_id VARCHAR(300) DEFAULT ''"
+                )
+                conn.exec_driver_sql(
+                    "CREATE INDEX IF NOT EXISTS ix_leads_external_id ON leads (external_id)"
+                )
+            if "notes" not in columns:
+                conn.exec_driver_sql("ALTER TABLE leads ADD COLUMN notes TEXT DEFAULT ''")

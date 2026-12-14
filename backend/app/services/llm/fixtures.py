@@ -5,6 +5,7 @@ from app.services.llm.schemas import (
     CopyOutput,
     CopyVariant,
     ResearchOutput,
+    ScriptOutput,
     Source,
     StrategyOutput,
     Trend,
@@ -190,8 +191,35 @@ def _copy(context: dict) -> dict:
     return data.model_dump()
 
 
+def _script(context: dict) -> dict:
+    brand = _brand(context)
+    objective = _objective(context)
+    data = ScriptOutput(
+        title=f"Prove {brand} pays for itself in 30 seconds",
+        hook="Your team is paying for growth tools that cannot prove they work.",
+        beats=[
+            f"Name the pain: disconnected {brand} workflows hide the real cost.",
+            "Show the before/after: one workflow, one clear metric.",
+            "Close on the offer: " + objective.lower() + ".",
+        ],
+        shot_list=[
+            "Close-up: marketer juggling three dashboards.",
+            "Screen recording: single pipeline view with cost per qualified lead.",
+            "Founder to camera: 'Start with the smallest test that proves payback.'",
+        ],
+        captions=[
+            "Too many tools. Too little proof.",
+            "One workflow. Clear payback.",
+            "Book the ROI walkthrough.",
+        ],
+        cta="Book the ROI walkthrough",
+        simulated=True,
+    )
+    return data.model_dump()
+
+
 def build(fixture_key: str, context: dict) -> dict:
-    builders = {"research": _research, "strategy": _strategy, "copy": _copy}
+    builders = {"research": _research, "strategy": _strategy, "copy": _copy, "script": _script}
     if fixture_key not in builders:
         raise KeyError(f"unknown fixture: {fixture_key}")
     return builders[fixture_key](context)
@@ -201,36 +229,42 @@ def chat_reply(system: str, messages: list[dict]) -> str:
     user_text = ""
     for message in reversed(messages):
         if message.get("role") == "user":
-            user_text = str(message.get("content", ""))
+            user_text = str(message.get("content", "")).strip()
             break
+    topic = user_text[:160] if user_text else "this brand"
     lower = f"{system} {user_text}".lower()
     if "growth cfo" in lower or "roi" in lower or "cpl" in lower or "cac" in lower:
         return (
-            "Finance view (simulated demo data):\n"
-            "- Track cost per qualified lead first; raw CPL hides quality.\n"
+            f"Finance view on '{topic}' (simulated demo data):\n"
+            "- Track cost per qualified lead first; raw CPL hides lead quality.\n"
             "- CAC payback = CAC / monthly gross margin per customer. Target under 12 months.\n"
-            "- Hold budget until a campaign proves payback; then scale the winning concept.\n"
-            "- All numbers here come from seeded, clearly labelled demo metrics."
+            "- Hold budget until a campaign proves payback; then scale the winning concept."
         )
     if "competitor" in lower:
         return (
-            "Competitor brief (hypothesis unless sourced):\n"
-            "- Incumbent suite: broad, sticky, slower to implement.\n"
-            "- Point tools: cheap entry, but create integration and reporting debt.\n"
-            "- Best wedge: measurable time-to-value plus audit-ready reporting.\n"
-            "- Confirm pricing and positioning against the live sites before quoting them."
+            f"Competitor brief for '{topic}' (simulated unless live-sourced):\n"
+            "- Incumbent positioning: broad feature suite, slower onboarding, higher enterprise lock-in.\n"
+            "- Wedge opportunity: lead with faster time-to-value, transparent pricing, and measurable ROI.\n"
+            "- Recommended move: run a side-by-side comparison landing page and verify live pricing before launch."
+        )
+    if "ad & image" in lower or "ad-image" in lower or "image generator" in lower:
+        return (
+            f"Ad & Visual Concept for '{topic}' (simulated demo):\n"
+            "- Headline: Ship faster with measurable pipeline impact\n"
+            "- Primary text: Built for teams replacing manual workflows with automated execution.\n"
+            "- Visual direction: Clean high-contrast product hero with bold focal metric and clear CTA button.\n"
+            "- CTA: Start free trial"
         )
     if "creative" in lower:
         return (
-            "Creative direction (simulated demo):\n"
-            "- Hook: a measurable outcome in the first line.\n"
-            "- Proof: one concrete number or before/after.\n"
-            "- CTA: one action, matched to the audience's buying stage.\n"
-            "- Keep the visual to one idea and label simulated assets."
+            f"Creative concepts for '{topic}' (simulated demo):\n"
+            f"- Hook 1 (Outcome): Cut manual work in half on {topic[:60]}.\n"
+            "- Hook 2 (Proof): One workspace from signal to booked meeting.\n"
+            "- Hook 3 (Direct CTA): See how it runs on your own URL in 60 seconds.\n"
+            "- Keep each visual focused on a single message and label simulated assets."
         )
     return (
-        "Here is a concise working answer from the demo agent:\n"
-        f"- Objective: {user_text[:160] or 'clarify the goal'}\n"
-        "- Next step: define the audience, the measurable outcome, and the smallest test.\n"
-        "- Assumption: this response uses deterministic demo fixtures, not a live model."
+        f"Working response for '{topic}' (simulated demo):\n"
+        "- Audience & angle: focus on the sharpest pain point and one measurable outcome.\n"
+        "- Next step: launch a small 7-day test, track qualified leads, and iterate on the winning hook."
     )

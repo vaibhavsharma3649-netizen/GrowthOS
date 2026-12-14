@@ -15,3 +15,10 @@ def test_pipeline_creates_campaign_with_three_copy_and_three_images(client, auth
     images = [c for c in campaign["creatives"] if c["kind"] == "image"]
     assert len(images) == 3
     assert all(Path(i["image_url"].replace("/media/", "test_media/")).exists() for i in images)
+    scripts = [c for c in campaign["creatives"] if c["kind"] == "script"]
+    assert len(scripts) == 1
+    script = scripts[0]
+    assert script["headline"]
+    assert "Hook:" in script["body"]
+    assert "Shot list:" in script["body"]
+    assert script["cta"]

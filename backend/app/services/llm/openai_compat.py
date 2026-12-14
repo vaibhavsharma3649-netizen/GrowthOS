@@ -7,7 +7,10 @@ from pydantic import BaseModel
 
 def _strip_fences(text: str) -> str:
     match = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
-    return match.group(1).strip() if match else text.strip()
+    if match:
+        return match.group(1).strip()
+    obj = re.search(r"\{.*\}", text, re.DOTALL)
+    return obj.group(0).strip() if obj else text.strip()
 
 
 class OpenAICompatibleProvider:
@@ -29,6 +32,11 @@ class OpenAICompatibleProvider:
             response = await client.post(
                 f"{self.base_url}/chat/completions", json=payload, headers=self._headers()
             )
+            if response.status_code in {400, 422}:
+                payload.pop("response_format", None)
+                response = await client.post(
+                    f"{self.base_url}/chat/completions", json=payload, headers=self._headers()
+                )
             response.raise_for_status()
             body = response.json()
         content = body["choices"][0]["message"].get("content", "")
@@ -57,6 +65,11 @@ class OpenAICompatibleProvider:
             response = await client.post(
                 f"{self.base_url}/chat/completions", json=payload, headers=self._headers()
             )
+            if response.status_code in {400, 422}:
+                payload.pop("response_format", None)
+                response = await client.post(
+                    f"{self.base_url}/chat/completions", json=payload, headers=self._headers()
+                )
             response.raise_for_status()
             body = response.json()
         content = body["choices"][0]["message"].get("content", "")

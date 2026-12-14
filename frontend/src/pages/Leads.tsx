@@ -78,6 +78,17 @@ export default function Leads() {
     }
   }
 
+  async function copyPublicLink() {
+    if (!brandId) return;
+    const link = `${window.location.origin}/f/${brandId}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice("Public lead form link copied. It works without login.");
+    } catch {
+      setError("Could not copy the link. Open it manually from the address bar.");
+    }
+  }
+
   async function addLead(event: FormEvent) {
     event.preventDefault();
     setNotice("");
@@ -138,6 +149,19 @@ export default function Leads() {
             </select>
           </div>
           <div className="form">
+            {brandId && (
+              <div className="integration-note">
+                <div className="spread">
+                  <span>Public form: <code>/f/{brandId}</code></span>
+                  <button className="button ghost small" type="button" onClick={copyPublicLink}>
+                    Copy link
+                  </button>
+                </div>
+                <a href={`/f/${brandId}`} target="_blank" rel="noreferrer">
+                  Open public form
+                </a>
+              </div>
+            )}
             <input
               ref={fileRef}
               type="file"
@@ -237,6 +261,11 @@ export default function Leads() {
                       <div><strong>{lead.name || "Unnamed"}</strong></div>
                       <div className="muted small">{lead.email}</div>
                       <div className="muted small">{lead.company}</div>
+                      {lead.notes && (
+                        <div className="muted small" title={lead.notes}>
+                          {lead.notes.length > 90 ? `${lead.notes.slice(0, 90)}...` : lead.notes}
+                        </div>
+                      )}
                     </td>
                     <td><span className="tag">{lead.source}</span></td>
                     <td><ScoreBar score={lead.score} /></td>

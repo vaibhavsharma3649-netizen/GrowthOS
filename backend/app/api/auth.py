@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.deps import get_current_user
+from app.deps import bearer, get_current_user
 from app.models import User
 from app.schemas import LoginRequest, TokenResponse, UserOut
-from app.security import create_access_token, verify_password
+from app.security import create_access_token, revoke_token, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -21,3 +22,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.post("/logout")
+def logout(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    user: User = Depends(get_current_user),
+):
+    if credentials is not None:
+        revoke_token(credentials.credentials)
+    return {"ok": True}

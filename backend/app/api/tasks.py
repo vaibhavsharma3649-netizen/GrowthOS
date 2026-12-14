@@ -1,5 +1,7 @@
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -14,6 +16,27 @@ class TaskCreate(BaseModel):
     brand_id: str
     objective: str
     business_url: str | None = None
+
+    @field_validator("objective")
+    @classmethod
+    def validate_objective(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise ValueError("Objective cannot be empty.")
+        return cleaned
+
+    @field_validator("business_url")
+    @classmethod
+    def validate_business_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Business URL cannot be empty.")
+        parsed = urlparse(cleaned)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Business URL must be a valid http(s) URL.")
+        return cleaned
 
 
 def _owned_brand(db: Session, brand_id: str, org_id: str) -> Brand:

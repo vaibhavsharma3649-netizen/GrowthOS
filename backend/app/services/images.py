@@ -1,3 +1,5 @@
+import base64
+import re
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -81,9 +83,145 @@ def media_root() -> Path:
     return root
 
 
-async def generate_image(prompt: str, brand, campaign_id: str, index: int) -> ImageResult:
+class _EndpointGone(Exception):
+    pass
+
+
+async def _generate_via_api(
+    prompt: str,
+    target_dir: Path,
+    campaign_id: str,
+    index: int,
+    config: dict,
+) -> ImageResult:
+    api_key = config["api_key"]
+    base_url = (config.get("base_url") or "").strip().rstrip("/")
+    model = (config.get("model") or "").strip()
+    headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
+
+    if api_key.startswith("nvapi-") or "nvidia.com" in base_url:
+        raw_model = model or "stabilityai/stable-diffusion-3-medium"
+        if raw_model.startswith("http"):
+            endpoint = raw_model
+        else:
+            chosen_model = re.sub(r"^/?(?:v1/)?(?:genai/)?", "", raw_model).strip("/")
+            if base_url and ("/genai/" in base_url or base_url.endswith(chosen_model)):
+                endpoint = base_url
+            elif base_url.endswith("/genai"):
+                endpoint = f"{base_url}/{chosen_model}"
+            else:
+                endpoint = f"https://ai.api.nvidia.com/v1/genai/{chosen_model}"
+
+        candidates = [endpoint]
+        for alt in (
+            "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell",
+            "https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3.5-large",
+        ):
+            if alt not in candidates:
+                candidates.append(alt)
+
+        body = None
+        first_error = ""
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            for url in candidates:
+                if "klein" in url.lower():
+                    payload = {"prompt": prompt}
+                elif "schnell" in url.lower():
+                    payload = {"prompt": prompt, "width": 1024, "height": 1024, "seed": 0, "steps": 4}
+                elif "flux" in url.lower():
+                    payload = {
+                        "prompt": prompt,
+                        "mode": "base",
+                        "cfg_scale": 3.5,
+                        "width": 1024,
+                        "height": 1024,
+                        "seed": 0,
+                        "steps": 50,
+                    }
+                else:
+                    payload = {"prompt": prompt}
+                response = await client.post(url, json=payload, headers=headers)
+                if response.status_code in {400, 422} and payload != {"prompt": prompt}:
+                    response = await client.post(url, json={"prompt": prompt}, headers=headers)
+                if response.status_code in {404, 410}:
+                    if not first_error:
+                        first_error = f"HTTP {response.status_code} for {url}: {response.text[:160]}"
+                    continue
+                if response.status_code >= 400:
+                    raise RuntimeError(f"HTTP {response.status_code} for {url}: {response.text[:240]}")
+                body = response.json()
+                break
+        if body is None:
+            raise RuntimeError(first_error or "NVIDIA image endpoint returned 404/410")
+        b64 = ""
+        if isinstance(body.get("artifacts"), list) and body["artifacts"]:
+            b64 = body["artifacts"][0].get("base64", "")
+        elif isinstance(body.get("data"), list) and body["data"]:
+            b64 = body["data"][0].get("b64_json", "")
+        elif isinstance(body.get("image"), str):
+            b64 = body["image"]
+        if not b64:
+            raise ValueError("NVIDIA image API returned no image payload")
+        png_path = target_dir / f"image-{index}.png"
+        png_path.write_bytes(base64.b64decode(b64))
+        return ImageResult(
+            path=str(png_path),
+            url=f"/media/{campaign_id}/image-{index}.png",
+            provider="nvidia",
+            is_simulated=False,
+        )
+
+    endpoint_base = base_url or "https://api.openai.com/v1"
+    chosen_model = model or "dall-e-3"
+    async with httpx.AsyncClient(timeout=45.0) as client:
+        response = await client.post(
+            f"{endpoint_base}/images/generations",
+            json={
+                "model": chosen_model,
+                "prompt": prompt,
+                "size": "1024x1024",
+                "response_format": "b64_json",
+            },
+            headers=headers,
+        )
+        response.raise_for_status()
+        body = response.json()
+    item = (body.get("data") or [{}])[0]
+    png_path = target_dir / f"image-{index}.png"
+    if item.get("b64_json"):
+        png_path.write_bytes(base64.b64decode(item["b64_json"]))
+    elif item.get("url"):
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
+            img_res = await client.get(item["url"])
+            img_res.raise_for_status()
+            png_path.write_bytes(img_res.content)
+    else:
+        raise ValueError("Image API returned no image data")
+    return ImageResult(
+        path=str(png_path),
+        url=f"/media/{campaign_id}/image-{index}.png",
+        provider="openai",
+        is_simulated=False,
+    )
+
+
+async def generate_image(
+    prompt: str,
+    brand,
+    campaign_id: str,
+    index: int,
+    db=None,
+    org_id: str | None = None,
+) -> ImageResult:
     target_dir = media_root() / campaign_id
     target_dir.mkdir(parents=True, exist_ok=True)
+
+    if db is not None and org_id:
+        from app.services.integrations import get_integration_config
+
+        image_config = get_integration_config(db, org_id, "image")
+        if image_config.get("api_key"):
+            return await _generate_via_api(prompt, target_dir, campaign_id, index, image_config)
 
     if settings.image_provider != "svg":
         try:

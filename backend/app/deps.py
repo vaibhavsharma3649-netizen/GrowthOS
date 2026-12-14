@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import User
-from app.security import decode_token
+from app.security import decode_token, is_token_revoked
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -25,6 +25,12 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if is_token_revoked(payload):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token revoked",
             headers={"WWW-Authenticate": "Bearer"},
         )
     user = db.get(User, payload.get("sub"))

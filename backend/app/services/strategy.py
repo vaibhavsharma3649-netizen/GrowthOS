@@ -1,10 +1,12 @@
+from app.models import Workspace
 from app.services.llm.factory import get_llm
 from app.services.llm.prompts import STRATEGY_SYSTEM
 from app.services.llm.schemas import StrategyOutput
 
 
 async def run_strategy(db, brand, research, objective: str) -> StrategyOutput:
-    provider = get_llm()
+    workspace = db.get(Workspace, brand.workspace_id)
+    provider = get_llm(db, workspace.org_id, "strategy")
     report = research.output_json or {}
     context = {
         "brand_name": brand.name,

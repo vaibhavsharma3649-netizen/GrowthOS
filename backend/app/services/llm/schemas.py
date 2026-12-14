@@ -69,3 +69,13 @@ class CopyVariant(BaseModel):
 class CopyOutput(BaseModel):
     variants: list[CopyVariant] = Field(default_factory=list)
     simulated: bool = True
+
+
+class ScriptOutput(BaseModel):
+    title: str
+    hook: str
+    beats: list[str] = Field(default_factory=list)
+    shot_list: list[str] = Field(default_factory=list)
+    captions: list[str] = Field(default_factory=list)
+    cta: str = ""
+    simulated: bool = True

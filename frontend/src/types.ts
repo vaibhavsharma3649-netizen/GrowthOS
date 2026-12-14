@@ -54,7 +54,7 @@ export interface Strategy {
 export interface Creative {
   id: string;
   campaign_id: string;
-  kind: "copy" | "image";
+  kind: "copy" | "image" | "script";
   variant_label: string;
   headline: string;
   body: string;
@@ -168,10 +168,18 @@ export interface Lead {
   stage: string;
   score: number;
   reasons: { code: string; label: string; direction: string; impact: number }[];
+  notes: string;
   manual_override: boolean;
   feedback: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface PublicBrand {
+  id: string;
+  name: string;
+  industry: string;
+  website_url: string;
 }
 
 export interface Dashboard {
@@ -215,4 +223,74 @@ export interface ImportResult {
   imported: number;
   duplicates: number;
   errors: { row: number; message: string }[];
+}
+
+export interface IntegrationStatus {
+  provider: string;
+  label: string;
+  description: string;
+  required: boolean;
+  required_fields: string[];
+  optional_fields: string[];
+  docs_url: string;
+  configured: boolean;
+  is_connected: boolean;
+  status: string;
+  details: Record<string, string>;
+  last_error: string;
+  updated_at: string | null;
+}
+
+export interface IntegrationsResponse {
+  items: IntegrationStatus[];
+  onboarding_required: boolean;
+  required_ready: boolean;
+}
+
+export interface DiscoveryLead {
+  external_id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  source: string;
+  score: number;
+  reasons: { code: string; label: string; direction: string; impact: number }[];
+  tier: string;
+  confidence: string;
+  why: string;
+  opener: string;
+  website: string;
+  city: string;
+  state: string;
+  address: string;
+  category: string;
+  email_status: string;
+  qualified: string;
+}
+
+export interface DiscoveryResult {
+  ok: boolean;
+  sample: boolean;
+  market: string;
+  lead_type: string;
+  lead_type_label: string;
+  stats: Record<string, number>;
+  files: Record<string, string>;
+  leads: DiscoveryLead[];
+  leads_total: number;
+  leads_available: number;
+  notice: string;
+}
+
+export interface DiscoveryOptions {
+  lead_types: { key: string; label: string; description: string; default: boolean }[];
+  default: string;
+  business_type_examples: string[];
+}
+
+export interface IntegrationTestResult {
+  ok: boolean;
+  status: string;
+  message: string;
 }

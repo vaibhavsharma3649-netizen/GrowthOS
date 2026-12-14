@@ -64,7 +64,49 @@ BUILTIN_AGENTS = [
         "tools": ["campaign.strategy", "campaign.creatives"],
         "output_kind": "text",
     },
+    {
+        "name": "Ad & Image Generator",
+        "slug": "ad-image-generator",
+        "description": "Generates ad copy, visual prompts, and ready-to-review ad images.",
+        "system_prompt": (
+            "You are the Ad & Image Generator. Turn the user's request into a complete ad creative "
+            "(Headline, Primary Text, Visual Prompt, CTA) matched to the brand voice."
+        ),
+        "tools": ["brand_context", "campaign_data", "image_generation"],
+        "output_kind": "image",
+    },
 ]
+
+
+def ensure_builtin_agents(db, org_id: str, workspace_id: str) -> None:
+    existing = {
+        row.slug
+        for row in db.query(Agent.slug).filter_by(org_id=org_id).all()
+    }
+    added = False
+    for spec in BUILTIN_AGENTS:
+        if spec["slug"] in existing:
+            continue
+        db.add(
+            Agent(
+                id=new_id(),
+                org_id=org_id,
+                workspace_id=workspace_id,
+                name=spec["name"],
+                slug=spec["slug"],
+                description=spec["description"],
+                system_prompt=spec["system_prompt"],
+                tools_json=spec["tools"],
+                output_kind=spec["output_kind"],
+                provider="demo",
+                model="",
+                is_builtin=True,
+                is_enabled=True,
+            )
+        )
+        added = True
+    if added:
+        db.commit()
 
 
 def _demo_data():

@@ -165,7 +165,12 @@ def approve_campaign(
         "campaign.approved",
         "campaign",
         campaign.id,
-        {"comment": payload.comment, "simulated_metrics": True},
+        {
+            "campaign_name": campaign.name,
+            "message": f"Approved campaign '{campaign.name}'",
+            "comment": payload.comment,
+            "simulated_metrics": True,
+        },
     )
     seed_metrics(db, campaign.id, days=7)
     db.commit()
@@ -201,7 +206,11 @@ def reject_campaign(
         "campaign.rejected",
         "campaign",
         campaign.id,
-        {"comment": payload.comment},
+        {
+            "campaign_name": campaign.name,
+            "message": f"Rejected campaign '{campaign.name}'",
+            "comment": payload.comment,
+        },
     )
     db.commit()
     db.refresh(campaign)

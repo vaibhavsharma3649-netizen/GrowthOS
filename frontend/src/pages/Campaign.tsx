@@ -22,6 +22,8 @@ function statusTone(status: string) {
 
 function CreativeCard({ creative }: { creative: Creative }) {
   const image = creative.kind === "image";
+  const script = creative.kind === "script";
+  const kindLabel = script ? "Video script" : image ? providerLabel(creative.provider) : "Copy";
   return (
     <article className="creative">
       {image && (
@@ -44,10 +46,10 @@ function CreativeCard({ creative }: { creative: Creative }) {
           )}
         </div>
         <div className="creative-headline">{creative.headline}</div>
-        <div className="creative-copy">{creative.body}</div>
+        <div className={`creative-copy${script ? " script" : ""}`}>{creative.body}</div>
         <div className="creative-foot">
           <span>{creative.cta}</span>
-          <span>{image ? providerLabel(creative.provider) : "Copy"}</span>
+          <span>{kindLabel}</span>
         </div>
       </div>
     </article>
@@ -122,6 +124,7 @@ export default function Campaign() {
   const { campaign, strategy, research, creatives, approvals } = detail;
   const copies = creatives.filter((creative) => creative.kind === "copy");
   const images = creatives.filter((creative) => creative.kind === "image");
+  const scripts = creatives.filter((creative) => creative.kind === "script");
   const sources = research?.sources ?? campaign.sources ?? [];
   const canDecide = campaign.status === "draft";
 
@@ -243,6 +246,20 @@ export default function Campaign() {
               {copies.map((creative) => <CreativeCard key={creative.id} creative={creative} />)}
             </div>
           </section>
+          {scripts.length > 0 && (
+            <section>
+              <div className="panel-head">
+                <h2>Video scripts</h2>
+                <Badge tone="info">{scripts.length} script</Badge>
+              </div>
+              <p className="muted small" style={{ marginBottom: 10 }}>
+                Script only. No video is generated.
+              </p>
+              <div className="creative-grid">
+                {scripts.map((creative) => <CreativeCard key={creative.id} creative={creative} />)}
+              </div>
+            </section>
+          )}
           <section>
             <div className="panel-head">
               <h2>Image concepts</h2>

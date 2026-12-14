@@ -70,9 +70,10 @@ experiments. A `Simulated` badge appears when the demo provider produced the str
 
 **UI:** Open the **Creatives** tab.
 
-**Expected:** Three copy variants and three image concepts. Each card shows its variant label, CTA,
-provider, and a `Simulated` badge when it is a fallback or fixture. Images are Pollinations or local
-SVG fallbacks.
+**Expected:** Three copy variants, three image concepts, and one video script. Each card shows its
+variant label, CTA, provider, and a `Simulated` badge when it is a fallback or fixture. Images are
+Pollinations or local SVG fallbacks. The script has hook, beats, shot list, and captions; it is
+labelled "Script only. No video is generated."
 
 ### 6. Review and approve or reject
 
@@ -107,6 +108,15 @@ signal. Re-importing the same email is reported as a duplicate.
 
 **Expected:** The stage persists, the score changes, and a `Manual` badge plus a manual-override
 reason appear.
+
+### 8a. Capture a lead through the public form
+
+**UI:** On **Leads**, click **Copy link** in the public-form note, open it in a new tab, submit a
+name, email, and message.
+
+**Expected:** The form succeeds without login. Back on **Leads**, the new lead appears with source
+`website`, a 0-100 score, and the message shown below the company. Submitting the same email again
+returns success but does not create a second lead.
 
 ### 9. View campaign and lead information on a dashboard
 
@@ -146,5 +156,6 @@ events and seeded actions carry a `Simulated` badge.
 - Campaign metrics after approval are synthetic.
 - Demo text comes from local fixtures unless Ollama/OpenAI-compatible is configured.
 - Images may be SVG fallbacks.
+- Video scripts are text only; no video is generated.
 - Lead scoring is a local heuristic model, not trained on real conversions.
 - No ad platform is actually published to.

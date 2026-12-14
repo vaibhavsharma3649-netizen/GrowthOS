@@ -169,7 +169,6 @@ export default function Agents() {
                   key={tool}
                   className={`chip${form.tools.includes(tool) ? " active" : ""}`}
                   onClick={() => toggleTool(tool)}
-                  style={form.tools.includes(tool) ? { borderColor: "#4d8dff", color: "#b9d2ff" } : undefined}
                 >
                   {tool}
                 </button>

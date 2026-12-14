@@ -2,6 +2,8 @@ import asyncio
 import re
 from datetime import datetime, timezone
 
+from fastapi import HTTPException
+
 from app.models import (
     Agent,
     Campaign,
@@ -10,6 +12,8 @@ from app.models import (
     Message,
     Metric,
 )
+from app.services.images import generate_image
+from app.services.llm.demo import DemoProvider
 from app.services.llm.factory import get_llm
 from app.services.research import fetch_page
 
@@ -87,17 +91,44 @@ def build_context(db, agent, brand, message: str) -> tuple[str, list[dict], list
     return "\n".join(lines) or "No workspace tools were enabled for this agent.", tool_calls, citations
 
 
-def _finance_answer(numbers: dict, brand) -> str:
+def _finance_answer(numbers: dict, brand, message: str = "") -> str:
+    q = (message or "").lower()
+    brand_name = getattr(brand, "name", "this brand")
+    qual_rate = (numbers["qualified_leads"] / numbers["leads"] * 100) if numbers["leads"] else 0.0
+
+    if any(word in q for word in ("budget", "scale", "spend", "allocat")):
+        focus = (
+            f"Budget & scaling guidance for {brand_name}: "
+            f"current spend is ${numbers['spend']:.2f} generating ${numbers['revenue']:.2f} "
+            f"(ROI {numbers['roi']:.2f}). Only increase budget on campaigns beating the "
+            f"${numbers['cpl']:.2f} blended CPL and {qual_rate:.0f}% qualification rate."
+        )
+    elif any(word in q for word in ("lead", "pipeline", "qualif", "conver")):
+        focus = (
+            f"Pipeline & qualification view for {brand_name}: "
+            f"{numbers['qualified_leads']} of {numbers['leads']} leads are qualified "
+            f"({qual_rate:.0f}% qualification rate) at ${numbers['cpl']:.2f} CPL."
+        )
+    elif any(word in q for word in ("cpl", "cac", "cost")):
+        focus = (
+            f"Unit cost analysis for {brand_name}: "
+            f"blended CPL is ${numbers['cpl']:.2f} (${numbers['spend']:.2f} across {numbers['leads']} leads). "
+            "Pause creatives above 1.3x blended CPL and shift spend to top-converting variants."
+        )
+    else:
+        focus = (
+            f"Finance summary for {brand_name} (simulated demo metrics): "
+            f"ROI is {numbers['roi']:.2f} with ${numbers['cpl']:.2f} CPL and "
+            f"{qual_rate:.0f}% lead qualification."
+        )
+
     return (
-        "Finance view from the current workspace (simulated demo metrics):\n"
+        f"{focus}\n\n"
+        "Workspace figures (simulated):\n"
         f"- Spend: ${numbers['spend']:.2f}\n"
         f"- Revenue: ${numbers['revenue']:.2f}\n"
         f"- Leads: {numbers['leads']} ({numbers['qualified_leads']} qualified)\n"
-        f"- CPL: ${numbers['cpl']:.2f} (spend / leads)\n"
-        f"- ROI: {numbers['roi']:.2f} ((revenue - spend) / spend)\n"
-        "Decision rule: hold or cut spend where CPL is above the blended average and "
-        "qualified-lead share is low; scale the concept with the best payback. "
-        f"These figures come from seeded data for {getattr(brand, 'name', 'this brand')}."
+        f"- CPL: ${numbers['cpl']:.2f} | ROI: {numbers['roi']:.2f}"
     )
 
 
@@ -147,22 +178,59 @@ def chat_with_agent(
     )
 
     numbers = _finance_numbers(db, brand) if brand is not None else None
-    provider = get_llm()
+    provider = get_llm(db, user.org_id, "chat", model=agent.model or "")
     reply = ""
-    if "cfo" in agent.slug.lower() and numbers is not None:
-        reply = _finance_answer(numbers, brand)
+    if "cfo" in agent.slug.lower() and numbers is not None and isinstance(provider, DemoProvider):
+        reply = _finance_answer(numbers, brand, message)
     else:
         try:
             reply = asyncio.run(
                 provider.chat(system, history_messages + [{"role": "user", "content": message}])
             )
-        except Exception:
-            reply = (
-                "Demo answer (simulated):\n"
-                f"- Request: {message[:200]}\n"
-                f"- Context: {context_text}\n"
-                "- Next step: define the audience, the measurable outcome, and the smallest test."
+        except Exception as exc:
+            if isinstance(provider, DemoProvider):
+                reply = (
+                    "Demo answer (simulated):\n"
+                    f"- Request: {message[:200]}\n"
+                    f"- Context: {context_text}\n"
+                    "- Next step: define the audience, the measurable outcome, and the smallest test."
+                )
+            else:
+                err_msg = str(exc).strip() or type(exc).__name__
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Live LLM request failed ({type(exc).__name__}): {err_msg[:240]}",
+                )
+    if agent.output_kind == "image" or "image" in agent.slug.lower():
+        try:
+            image_result = asyncio.run(
+                generate_image(
+                    message,
+                    brand,
+                    f"agent-{agent.id[:8]}",
+                    index=len(history) + 1,
+                    db=db,
+                    org_id=user.org_id,
+                )
             )
+            tool_calls.append(
+                {
+                    "name": "image_generation",
+                    "summary": f"Generated {image_result.provider} ad visual ({image_result.url})",
+                }
+            )
+            label = "Simulated SVG creative" if image_result.is_simulated else "Generated ad visual"
+            reply += f"\n\n{label}: {image_result.url}"
+        except Exception as exc:
+            err = str(exc).strip() or type(exc).__name__
+            tool_calls.append(
+                {
+                    "name": "image_generation",
+                    "summary": f"Image API error ({type(exc).__name__}): {err[:160]}",
+                }
+            )
+            reply += f"\n\nImage generation error ({type(exc).__name__}): {err[:220]}"
+
     if numbers is not None and "cfo" not in agent.slug.lower():
         reply += (
             f"\n\nWorkspace numbers (simulated): CPL ${numbers['cpl']:.2f}, "

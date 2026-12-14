@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../api";
 import Badge from "./Badge";
+import FormattedMessage from "./FormattedMessage";
 import type { Agent, AgentReply } from "../types";
 
 interface ChatMessage {
@@ -80,7 +81,7 @@ export default function AgentChatDrawer({
         <div className="chat-log" ref={logRef}>
           {messages.map((message, index) => (
             <div className={`msg ${message.role}`} key={`${message.role}-${index}`}>
-              {message.content}
+              <FormattedMessage content={message.content} />
               {message.tool_calls && message.tool_calls.length > 0 && (
                 <div className="tool-chips">
                   {message.tool_calls.map((call) => (

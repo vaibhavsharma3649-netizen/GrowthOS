@@ -16,20 +16,21 @@ def activity(
 ):
     rows = []
     audits = (
-        db.query(AuditLog)
+        db.query(AuditLog, User)
+        .outerjoin(User, AuditLog.user_id == User.id)
         .filter(AuditLog.org_id == user.org_id)
         .order_by(AuditLog.created_at.desc())
         .limit(50)
         .all()
     )
-    for audit in audits:
+    for audit, actor in audits:
         rows.append(
             {
                 "action": audit.action,
                 "entity_type": audit.entity_type,
                 "entity_id": audit.entity_id,
                 "meta": audit.meta_json,
-                "user_email": None,
+                "user_email": actor.email if actor else None,
                 "created_at": audit.created_at,
             }
         )

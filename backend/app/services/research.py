@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import httpx
 from bs4 import BeautifulSoup
 
+from app.services.integrations import tavily_search
 from app.services.llm.factory import get_llm
 from app.services.llm.prompts import RESEARCH_SYSTEM
 from app.services.llm.schemas import ResearchOutput, Source
@@ -50,10 +51,17 @@ def fetch_page(url: str, timeout: float = 8.0) -> dict:
 
 
 async def run_research(db, brand, objective: str, business_url: str | None = None, task=None):
-    from app.models import ResearchReport
+    from app.models import ResearchReport, Workspace
 
     url = (business_url or brand.website_url or "").strip()
     page = fetch_page(url) if url else {"ok": False, "error": "no url"}
+    workspace = db.get(Workspace, brand.workspace_id)
+    tavily = await tavily_search(
+        db,
+        workspace.org_id,
+        f"{brand.name} competitors, market trends, and customer pain points in {brand.industry}",
+        max_results=6,
+    )
     context = {
         "brand_name": brand.name,
         "industry": brand.industry,
@@ -63,8 +71,9 @@ async def run_research(db, brand, objective: str, business_url: str | None = Non
         "title": page.get("title", ""),
         "excerpt": page.get("description") or (page.get("text", "")[:400]),
         "fetched_at": page.get("fetched_at", ""),
+        "tavily_results": tavily.get("results", []),
     }
-    provider = get_llm()
+    provider = get_llm(db, workspace.org_id, "research")
     report = await provider.generate_structured(
         RESEARCH_SYSTEM,
         f"Profile {brand.name} for this objective: {objective}",
@@ -82,6 +91,19 @@ async def run_research(db, brand, objective: str, business_url: str | None = Non
             ),
             *report.sources,
         ]
+    if tavily.get("ok"):
+        seen_urls = {source.url for source in report.sources}
+        for item in tavily.get("results", []):
+            if item["url"] in seen_urls:
+                continue
+            report.sources.append(
+                Source(
+                    url=item["url"],
+                    title=item.get("title", ""),
+                    excerpt=item.get("content", ""),
+                    kind="tavily",
+                )
+            )
     simulated = bool(report.simulated or not page.get("ok"))
     record = ResearchReport(
         task_id=task.id if task is not None else None,

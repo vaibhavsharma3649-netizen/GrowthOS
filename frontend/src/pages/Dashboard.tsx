@@ -104,13 +104,32 @@ export default function Dashboard() {
               {campaignChart.length ? (
                 <div style={{ width: "100%", height: 280 }}>
                   <ResponsiveContainer>
-                    <BarChart data={campaignChart}>
-                      <CartesianGrid stroke="#1b2942" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fill: "#8ea0bf", fontSize: 11 }} />
-                      <YAxis tick={{ fill: "#8ea0bf", fontSize: 11 }} />
-                      <Tooltip contentStyle={{ background: "#0e1729", border: "1px solid #1f2f4d", borderRadius: 10 }} />
-                      <Bar dataKey="spend" fill="#4d8dff" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="leads" fill="#2dd4a7" radius={[6, 6, 0, 0]} />
+                    <BarChart data={campaignChart} barGap={4}>
+                      <CartesianGrid stroke="var(--border)" strokeDasharray="3 6" vertical={false} />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: "var(--text-tertiary)", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fill: "var(--text-tertiary)", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(20, 23, 21, 0.04)" }}
+                        contentStyle={{
+                          background: "var(--surface)",
+                          border: "1px solid var(--border)",
+                          borderRadius: 8,
+                          boxShadow: "var(--shadow-popover)",
+                        }}
+                        labelStyle={{ color: "var(--text)", fontWeight: 600 }}
+                        itemStyle={{ color: "var(--text-secondary)" }}
+                      />
+                      <Bar dataKey="spend" fill="#0d6e4e" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="leads" fill="#8bb9a7" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -127,11 +146,31 @@ export default function Dashboard() {
               <div style={{ width: "100%", height: 280 }}>
                 <ResponsiveContainer>
                   <BarChart data={scoreChart}>
-                    <CartesianGrid stroke="#1b2942" vertical={false} />
-                    <XAxis dataKey="bucket" tick={{ fill: "#8ea0bf", fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fill: "#8ea0bf", fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: "#0e1729", border: "1px solid #1f2f4d", borderRadius: 10 }} />
-                    <Bar dataKey="count" fill="#7c5cff" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="3 6" vertical={false} />
+                    <XAxis
+                      dataKey="bucket"
+                      tick={{ fill: "var(--text-tertiary)", fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: "var(--text-tertiary)", fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "rgba(20, 23, 21, 0.04)" }}
+                      contentStyle={{
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 8,
+                        boxShadow: "var(--shadow-popover)",
+                      }}
+                      labelStyle={{ color: "var(--text)", fontWeight: 600 }}
+                      itemStyle={{ color: "var(--text-secondary)" }}
+                    />
+                    <Bar dataKey="count" fill="#0d6e4e" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ApiError, apiFetch } from "../api";
 import Badge from "../components/Badge";
 import TaskTimeline from "../components/TaskTimeline";
-import type { Agent, AgentReply, Brand, Task } from "../types";
+import type { Agent, AgentReply, Brand, IntegrationsResponse, Task } from "../types";
 
 type SupervisorResult =
   | { mode: "agent"; agent: Agent; reply: AgentReply }
@@ -27,6 +27,7 @@ export default function CommandCenter() {
   const [ask, setAsk] = useState("@Growth CFO what is our CPL and ROI?");
   const [asking, setAsking] = useState(false);
   const [agentReply, setAgentReply] = useState<{ agent: Agent; reply: AgentReply } | null>(null);
+  const [llmConfigured, setLlmConfigured] = useState(false);
   const pollRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -39,6 +40,12 @@ export default function CommandCenter() {
         }
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Could not load brands"));
+    apiFetch<IntegrationsResponse>("/api/integrations")
+      .then((res) => {
+        const openai = res.items.find((item) => item.provider === "openai");
+        setLlmConfigured(Boolean(openai && (openai.configured || openai.is_connected)));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -187,7 +194,9 @@ export default function CommandCenter() {
         <form className="panel form" onSubmit={askSupervisor}>
           <div className="panel-head">
             <h2>Ask an agent</h2>
-            <Badge tone="simulated">Demo LLM</Badge>
+            <Badge tone={llmConfigured ? "success" : "simulated"}>
+              {llmConfigured ? "NVIDIA Build LLM" : "Demo LLM"}
+            </Badge>
           </div>
           <label className="field">
             <span>Message</span>

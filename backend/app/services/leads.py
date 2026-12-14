@@ -21,6 +21,7 @@ def derive_source_score(source: str | None) -> float:
     return {
         "referral": 0.9,
         "organic": 0.7,
+        "website": 0.7,
         "paid": 0.5,
         "cold": 0.2,
     }.get(value, 0.4)
@@ -55,25 +56,49 @@ def features_for(payload: dict) -> dict:
     }
 
 
+def _existing_lead(db, brand, email: str, external_id: str, name: str, phone: str):
+    query = db.query(Lead).filter_by(brand_id=brand.id)
+    if external_id:
+        found = query.filter(Lead.external_id == external_id).first()
+        if found:
+            return found
+    if email:
+        return query.filter(Lead.email == email).first()
+    if name and phone:
+        return query.filter(Lead.name == name, Lead.phone == phone).first()
+    return None
+
+
 def create_lead(db, brand, payload: dict) -> Lead:
     email = normalize_email(payload.get("email", ""))
-    if db.query(Lead).filter_by(brand_id=brand.id, email=email).first():
-        raise DuplicateLead(email)
+    external_id = (payload.get("external_id") or "").strip()
+    name = (payload.get("name") or "").strip()
+    phone = (payload.get("phone") or "").strip()
+    if _existing_lead(db, brand, email, external_id, name, phone):
+        raise DuplicateLead(email or external_id or name)
     features = features_for(payload)
-    score, reasons = score_features(features)
+    scoring_score, scoring_reasons = score_features(features)
+    if payload.get("score") is None:
+        score = scoring_score
+        reasons = scoring_reasons
+    else:
+        score = max(0, min(100, _to_int(payload.get("score"), scoring_score)))
+        reasons = payload.get("reasons") if isinstance(payload.get("reasons"), list) else scoring_reasons
     lead = Lead(
         org_id=payload.get("org_id") or _org_id(db, brand),
         workspace_id=brand.workspace_id,
         brand_id=brand.id,
         campaign_id=payload.get("campaign_id") or None,
-        name=(payload.get("name") or "").strip(),
+        name=name,
         email=email,
+        external_id=external_id,
         company=(payload.get("company") or "").strip(),
         phone=(payload.get("phone") or "").strip(),
         source=(payload.get("source") or "manual").strip(),
         stage=(payload.get("stage") or "new").strip(),
         score=score,
         reasons_json=reasons,
+        notes=(payload.get("notes") or "").strip(),
         manual_override=False,
         feedback=(payload.get("feedback") or "").strip(),
     )

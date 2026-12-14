@@ -9,6 +9,7 @@ from app.config import get_settings
 
 settings = get_settings()
 PBKDF2_ITERATIONS = 120_000
+_REVOKED_JTIS: set[str] = set()
 
 
 def hash_password(password: str) -> str:
@@ -37,6 +38,7 @@ def create_access_token(user) -> str:
         "org_id": user.org_id,
         "workspace_id": user.workspace_id,
         "role": user.role,
+        "jti": secrets.token_hex(16),
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
     }
@@ -45,3 +47,18 @@ def create_access_token(user) -> str:
 
 def decode_token(token: str) -> dict:
     return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+
+
+def revoke_token(token: str) -> None:
+    try:
+        payload = decode_token(token)
+    except Exception:
+        return
+    jti = payload.get("jti")
+    if isinstance(jti, str) and jti:
+        _REVOKED_JTIS.add(jti)
+
+
+def is_token_revoked(payload: dict) -> bool:
+    jti = payload.get("jti")
+    return isinstance(jti, str) and jti in _REVOKED_JTIS

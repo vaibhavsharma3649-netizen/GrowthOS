@@ -65,8 +65,9 @@ class LeadScorer:
 
     def score(self, features: dict) -> tuple[int, list[dict]]:
         vector = np.array([[float(features.get(name, 0) or 0) for name in FEATURES]])
-        scaled = self.scaler.transform(vector)[0]
-        probability = float(self.model.predict_proba(vector)[0][1])
+        scaled_matrix = self.scaler.transform(vector)
+        scaled = scaled_matrix[0]
+        probability = float(self.model.predict_proba(scaled_matrix)[0][1])
         score = max(0, min(100, round(100 * probability)))
 
         contributions = self.model.coef_[0] * scaled

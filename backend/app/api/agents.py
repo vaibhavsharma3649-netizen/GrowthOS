@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Agent, Brand, Conversation, Task, User, Workspace
+from app.seed import ensure_builtin_agents
 from app.services.agent_chat import chat_with_agent
+from app.services.audit import write_audit
 from app.services.supervisor import parse_mention
 from app.services.workflow import run_task
 
@@ -100,6 +102,7 @@ def _default_brand(db: Session, org_id: str) -> Brand | None:
 def list_agents(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    ensure_builtin_agents(db, user.org_id, user.workspace_id)
     agents = (
         db.query(Agent)
         .filter_by(org_id=user.org_id)
@@ -137,6 +140,16 @@ def create_agent(
         is_enabled=True,
     )
     db.add(agent)
+    db.flush()
+    write_audit(
+        db,
+        user.org_id,
+        user.id,
+        "agent.created",
+        "agent",
+        agent.id,
+        {"message": f"Created agent '{agent.name}'"},
+    )
     db.commit()
     db.refresh(agent)
     return _agent_dict(agent)
@@ -160,6 +173,15 @@ def update_agent(
         agent.tools_json = payload.tools
     if payload.is_enabled is not None:
         agent.is_enabled = payload.is_enabled
+    write_audit(
+        db,
+        user.org_id,
+        user.id,
+        "agent.updated",
+        "agent",
+        agent.id,
+        {"message": f"Updated agent '{agent.name}'"},
+    )
     db.commit()
     db.refresh(agent)
     return _agent_dict(agent)
@@ -176,7 +198,18 @@ def delete_agent(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Built-in agents cannot be deleted"
         )
+    agent_name = agent.name
+    agent_id_val = agent.id
     db.delete(agent)
+    write_audit(
+        db,
+        user.org_id,
+        user.id,
+        "agent.deleted",
+        "agent",
+        agent_id_val,
+        {"message": f"Deleted agent '{agent_name}'"},
+    )
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -230,7 +263,13 @@ def supervisor_message(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not (payload.message or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Message cannot be empty.",
+        )
     brand = _scoped_brand(db, payload.brand_id, user.org_id)
+    ensure_builtin_agents(db, user.org_id, user.workspace_id)
     agents = db.query(Agent).filter_by(org_id=user.org_id, is_enabled=True).all()
     agent = parse_mention(payload.message, agents)
     if agent is not None:

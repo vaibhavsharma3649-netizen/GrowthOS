@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     openai_base_url: str = ""
     openai_api_key: str = ""
     openai_model: str = ""
+    tavily_api_key: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/integrations/google/callback"
+    frontend_url: str = "http://localhost:5173"
     image_provider: str = "auto"
     media_dir: str = "media"
 
